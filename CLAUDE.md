@@ -40,7 +40,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   GitHub Releases with their notes in `releases/`.
 - The scope is the game as it plays, plus what a web page needs (RT64 interpolation to the display's rate, resolution
   Auto), plus modern enhancements: each an option with an Original value that plays as the console does, none
-  changing how the game plays. USA only: the Expansion Kit is out of scope.
+  changing how the game plays. Of the cartridges, the USA one only; the 64DD's Expansion Kit is in scope too, though
+  not supported yet (README, The ROM).
 - Code from G-Diffuser or any other F-Zero X project may be read for what it changes, but nothing that isn't the
   decomp's is copied.
 - Write for a stranger, in the present tense: nothing about a contributor's machine, servers, paths or accounts, and
