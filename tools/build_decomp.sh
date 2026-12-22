@@ -74,7 +74,7 @@ build() {
         grep -q \"$name.$ext.*OK\" build.$name.log || { echo \"$name: the build does not match its .md5\"; tail -5 build.$name.log; exit 1; }
         echo \"$name: the build matches its .md5\"
         sed \"/\/DISCARD\/ :/i\    .mdebug 0 : { *(.mdebug) }\" linker_scripts/$dir/$target.ld > $b/$target.mdebug.ld
-        cmd=\$(make -n $args -W linker_scripts/$dir/$target.ld $b/$name.elf KEEP_MDEBUG=1 | sed -n \"/^mips-linux-gnu-ld /,/-o /p\" | tr -d \"\\\\\n\")
+        cmd=\$(make -n $args -W linker_scripts/$dir/$target.ld $b/$name.elf KEEP_MDEBUG=1 | sed -n \"/^mips-linux-gnu-ld /,/-o /p\" | tr -d \"\134\012\")
         cmd=\${cmd/-T linker_scripts\/${dir/\//\\/}\/$target.ld/-T $b/$target.mdebug.ld}
         cmd=\${cmd/-Map ${b//\//\\/}\/$name.map/-Map $b/$name.mdebug.elf.map}
         cmd=\${cmd/-o ${b//\//\\/}\/$name.elf/-o $b/$name.mdebug.elf}
