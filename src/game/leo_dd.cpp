@@ -5,10 +5,11 @@
 //
 // Each command call fills its command block's header as libleo does, then the result where libleo's manager
 // leaves it (status, sense, rw_bytes, the time), and posts the sense to the call's queue when it has one
-// (LEO_CONTROL_POST), as leocmdex.c does after the command. The post doesn't block: the caller waits on that queue
-// next, and libleo's manager would block on a full queue the caller can't empty. A hook rather than a stub keeps
-// each function in the Kit's function table, which mfs_handlers.c calls LeoSeek, LeoSpdlMotor, LeoReadRTC,
-// LeoSetRTC, LeoModeSelectAsync and LeoRezero through.
+// (LEO_CONTROL_POST), as leocmdex.c does after the command, with the drive's lock let go: a post can hand the
+// CPU to a game thread of higher priority, which may call the drive itself. The post doesn't block: the caller
+// waits on that queue next, and libleo's manager would block on a full queue the caller can't empty. A hook
+// rather than a stub keeps each function in the Kit's function table, which mfs_handlers.c calls LeoSeek,
+// LeoSpdlMotor, LeoReadRTC, LeoSetRTC, LeoModeSelectAsync and LeoRezero through.
 //
 // The Kit's toml hooks each of these functions (by its name in the Kit's symbols) with
 //     text = "{ void leo_dd_<name>(uint8_t*, recomp_context*); leo_dd_<name>(rdram, ctx); return; }"
@@ -101,12 +102,16 @@ uint8_t bcd(int value) {
     return (uint8_t)(((value / 10) % 10) << 4 | (value % 10));
 }
 
+bool inserted() {
+    std::lock_guard lock{ drive_mutex };
+    return drive != nullptr;
+}
+
 // A command that only says it is done: the disk is always spinning and on track here.
 void done(uint8_t* rdram, recomp_context* ctx, gpr cmd, uint8_t command, uint8_t control, gpr mq) {
     if (cmd != 0) {
         fill_header(rdram, cmd, command, control, mq);
-        std::lock_guard lock{ drive_mutex };
-        finish(rdram, cmd, drive ? leo_dd::error_good : leo_dd::error_medium_not_present);
+        finish(rdram, cmd, inserted() ? leo_dd::error_good : leo_dd::error_medium_not_present);
     }
     ctx->r2 = 0;
 }
@@ -204,8 +209,8 @@ extern "C" void leo_dd_LeoReadWrite(uint8_t* rdram, recomp_context* ctx) {
     MEM_W(rw_buff_ptr, cmd) = (int32_t)vaddr;
     MEM_W(rw_bytes, cmd) = 0;
 
-    std::lock_guard lock{ drive_mutex };
     int32_t sense = leo_dd::error_medium_not_present;
+    std::unique_lock lock{ drive_mutex };
     if (drive) {
         uint32_t bytes = 0;
         sense = read ? drive->leo_check_read(lba, n, &bytes) : drive->leo_check_write(lba, n, &bytes);
@@ -229,6 +234,7 @@ extern "C" void leo_dd_LeoReadWrite(uint8_t* rdram, recomp_context* ctx) {
             }
         }
     }
+    lock.unlock();
     finish(rdram, cmd, sense);
     ctx->r2 = 0;
 }
@@ -240,11 +246,15 @@ extern "C" void leo_dd_LeoReadDiskID(uint8_t* rdram, recomp_context* ctx) {
     fill_header(rdram, cmd, command_read_disk_id, 0, ctx->r6);
     MEM_W(cmd_data, cmd) = (int32_t)vaddr;
 
-    std::lock_guard lock{ drive_mutex };
-    if (drive) {
-        to_rdram(rdram, vaddr, drive->disk_id().data(), leo_dd::disk_id_size);
+    int32_t sense = leo_dd::error_medium_not_present;
+    {
+        std::lock_guard lock{ drive_mutex };
+        if (drive) {
+            to_rdram(rdram, vaddr, drive->disk_id().data(), leo_dd::disk_id_size);
+            sense = leo_dd::error_good;
+        }
     }
-    finish(rdram, cmd, drive ? leo_dd::error_good : leo_dd::error_medium_not_present);
+    finish(rdram, cmd, sense);
     ctx->r2 = 0;
 }
 

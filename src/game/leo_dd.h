@@ -20,7 +20,7 @@ std::filesystem::path save_path(const std::u8string& game_id);
 bool insert(const std::filesystem::path& ndd, const std::u8string& game_id, std::string* error);
 // Writes what is unsaved and empties the drive.
 void eject();
-// The disk in the drive, or nullptr.
+// The disk in the drive, or nullptr; valid until the next insert or eject.
 Disk* disk();
 
 // Writes the disk's ID to leoBootID (0x800001A0), as the cartridge's boot does before LeoBootGame: the Kit
