@@ -18,6 +18,22 @@ finding that explains the game's code goes here or beside that code.
 - **No 64DD.** The game asks at boot whether one is attached (`LeoDD_CheckPresence`); `patches/leo.c` answers no, as
   a console without one does. `us.toml` stubs the 64DD's boot of a disk game, and `src/game/libultra.cpp` has the
   64DD's and the other libultra functions N64Recomp leaves out that the game's code links in.
+- **The Expansion Kit's code** (the 64DD disk's, not played yet) is recompiled in the same N64Recomp run as the USA
+  game's, into the same `RecompiledFuncs`, when its disk and the Japanese cartridge are in `roms/`
+  (`tools/recompile.sh`, `tools/stage_kit.py`). The run reads one image, the USA ROM with the Kit's flat image (the
+  decomp's `tools/extract_baserom.py`: the disk's code and data blocks one after the other) at 0x10000000;
+  N64Recomp checks only that a function lies inside the image it is given, so offsets past a cartridge's 64 MB are
+  fine. Its names are the decomp's with `ek_` before them (`syms/fzerox.ek.*.toml`, `tools/gen_syms.py`), but for the
+  libultra functions the runtime implements, which keep theirs. The Kit's `main` runs from the Expansion Pak's 8 MB
+  (entry 0x806F2800); its overlays go in the low 4 MB, and the course editor and the machine creator share their VRAM
+  with others (0x800D6D90 and 0x8012B520). N64Recomp makes a call into a VRAM two sections share a lookup at run time,
+  as it does the USA game's overlays'. `ek.toml` stubs the leo library's calls that talk to the drive.
+- **The Kit's reads of the ROM.** Its own copies of the three functions above read the cartridge's boot code words
+  through KSEG1 as the USA game does (`ek_Racer_InitMachineStats`, `ek_func_i6_8011DBD0`,
+  `ek_Machine_DrawBlueFalconLod1`), and need the same patches. The drive's ROM (its fonts and the like) is read by
+  DMA, through the handle `osDriveRomInit` returns (`src/sys/sys_main.c`, `src/leo/leo_fault_dd.c`, the
+  `expansion_kit` overlay, the audio's disk loader), and the disk's and the cartridge's data through the Kit's own
+  DMA thread (`src/sys/disk/75000.c`, `osEPiStartDma`), not through KSEG1.
 - **Microcodes.** Graphics: F3DEX2 (fifo, and its Rej), F3DLX2.Rej, L3DEX2 and the game's own F3DFLX2.Rej, which RT64
   knows by its hash but typed Unknown, so its lists ran as RDP commands. `runtime-patches/rt64-0001` draws it as
   F3DEX2 plus its two differences, as GLideN64 has them: MOVEMEM's light 1 is an alpha light, and its texture gen

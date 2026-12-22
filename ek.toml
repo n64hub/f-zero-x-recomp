@@ -1,0 +1,25 @@
+# What N64Recomp's configuration (us.toml) gets for the 64DD Expansion Kit, recompiled beside the USA game in the same
+# run when its two files are in roms/: tools/stage_kit.py puts this file's stubs and hooks into a copy of us.toml in
+# build/ek/, along with the image the run reads (the USA ROM, with the Kit's code at 0x10000000) and the two games'
+# symbols one after the other (syms/fzerox.us.syms.toml, then syms/fzerox.ek.syms.toml). Only [patches] stubs,
+# ignored, renamed and hook are read from it. The Kit's names are the decomp's with `ek_` before them
+# (tools/gen_syms.py), but for the libultra functions the runtime implements, which keep theirs.
+
+[patches]
+# Functions recompiled as empty ones: the 64DD's leo library below the calls the Kit makes of it, which talk to the
+# drive's registers and to its manager thread. What answers those calls instead is the drive's emulation, which isn't
+# written yet; until then the Kit's code is recompiled without them. __osLeoInterrupt, the drive's interrupt handler,
+# is one N64Recomp leaves out already (its ignored functions).
+stubs = [
+    "ek_LeoCreateLeoManager",
+    "ek_LeoCJCreateLeoManager",
+    "ek_LeoReadWrite",
+    "ek_LeoReadDiskID",
+    "ek_LeoReadRTC",
+    "ek_LeoSpdlMotor",
+    "ek_LeoInquiry",
+    "ek_LeoTestUnitReady",
+    "ek_LeoSeek",
+    # The manager thread (src/leo/lib/leocmdex.c), which runs the commands the functions above queue.
+    "ek_leomain",
+]
