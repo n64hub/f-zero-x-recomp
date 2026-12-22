@@ -216,6 +216,8 @@ target_sources(FZeroXRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/main/register_overlays.cpp
     ${CMAKE_SOURCE_DIR}/src/game/config.cpp
     ${CMAKE_SOURCE_DIR}/src/game/hud_align.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/leo_dd.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/leo_dd_disk.cpp
     ${CMAKE_SOURCE_DIR}/src/game/libultra.cpp
     ${CMAKE_SOURCE_DIR}/src/game/recomp_api.cpp
 )
@@ -244,6 +246,20 @@ target_include_directories(FZeroXRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/rt64/src/contrib/nativefiledialog-extended/src/include
     ${CMAKE_CURRENT_BINARY_DIR}
 )
+
+# The unit test of the Expansion Kit's disk (tests/leo_dd_test.cpp), which needs nothing of the runtime:
+# cmake --build <build> --target LeoDDTest, then ctest -R leo_dd. With the Kit's disk image and the decomp's flat
+# image of it (lib/fzerox's tools/extract_baserom.py) where the build finds them, it reads the second from the first.
+if (NOT EMSCRIPTEN)
+    enable_testing()
+    add_executable(LeoDDTest EXCLUDE_FROM_ALL
+        ${CMAKE_SOURCE_DIR}/tests/leo_dd_test.cpp
+        ${CMAKE_SOURCE_DIR}/src/game/leo_dd_disk.cpp
+    )
+    set(FZX_KIT_NDD ${CMAKE_SOURCE_DIR}/roms/fzerox-expansion.jp.ndd)
+    set(FZX_KIT_FLAT ${CMAKE_SOURCE_DIR}/lib/fzerox/baserom.jp.ek.z64dd)
+    add_test(NAME leo_dd COMMAND LeoDDTest ${FZX_KIT_NDD} ${FZX_KIT_FLAT})
+endif()
 
 # The launcher's thumbnail (icons/512.png, drawn by tools/icon.py from icons/icon.svg): no art from the game.
 add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/icon_bytes.c ${CMAKE_CURRENT_BINARY_DIR}/icon_bytes.h
