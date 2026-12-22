@@ -27,13 +27,32 @@ finding that explains the game's code goes here or beside that code.
   libultra functions the runtime implements, which keep theirs. The Kit's `main` runs from the Expansion Pak's 8 MB
   (entry 0x806F2800); its overlays go in the low 4 MB, and the course editor and the machine creator share their VRAM
   with others (0x800D6D90 and 0x8012B520). N64Recomp makes a call into a VRAM two sections share a lookup at run time,
-  as it does the USA game's overlays'. `ek.toml` stubs the leo library's calls that talk to the drive.
+  as it does the USA game's overlays'. `ek.toml` hooks the leo library's calls to the drive (The Expansion Kit's
+  drive, below).
 - **The Kit's reads of the ROM.** Its own copies of the three functions above read the cartridge's boot code words
   through KSEG1 as the USA game does (`ek_Racer_InitMachineStats`, `ek_func_i6_8011DBD0`,
   `ek_Machine_DrawBlueFalconLod1`), and need the same patches. The drive's ROM (its fonts and the like) is read by
   DMA, through the handle `osDriveRomInit` returns (`src/sys/sys_main.c`, `src/leo/leo_fault_dd.c`, the
   `expansion_kit` overlay, the audio's disk loader), and the disk's and the cartridge's data through the Kit's own
   DMA thread (`src/sys/disk/75000.c`, `osEPiStartDma`), not through KSEG1.
+- **The Expansion Kit's drive.** The Kit's program (its leo library, `lib/fzerox` src/leo/lib) asks the drive
+  through libleo's calls, and `ek.toml` hooks each at its start to `src/game/leo_dd.cpp`, which answers it at
+  once from the disk: the drive's registers, its interrupt and libleo's manager thread aren't there. A hook, not a
+  stub, because `mfs_handlers.c` calls six of them through pointers, so they stay in the function table. The disk is
+  the player's .ndd, read only, laid out by LBA as `leo_dd_disk.cpp` says (the decomp's `leo_tbl.c`). The game's
+  LBAs are the drive's less 24, its system area: copies of the disk type at LBAs 0, 1, 8 and 9, the disk's ID
+  ("EFZJ") at 14. The Kit reads only from the disk whose ID is in `leoBootID` (0x800001A0), which the cartridge sets
+  before it boots the disk (`ovl_i11`), so the Kit's start sets it too (`leo_dd::set_boot_id`). Its error screen's
+  font comes from the drive's ROM, which the runtime hasn't: `LeoFault_LoadFontSet` is hooked to return, so that
+  screen's text is blank.
+- **The disk's writable area.** The disk type sets where the disk's "RAM" LBAs start, to its end (`LEORAM_START_LBA`,
+  `LEORAM_BYTE`). The Kit's blocks end with its audio, from LBA 1028, at LBA 3011, 3188 or 3359 for types 3, 4 and
+  5, below each one's writable area, so the Kit's disk is one of those (types 0-2 would put the audio in it). Type 3's
+  area is 13,850,240 bytes from LBA 3086, type 4's 7,142,720 from 3634, type 5's 1,942,080 from 4112. The disk's
+  system area says which, and `LeoDDTest` prints it with the disk. The Kit keeps its courses and machines there,
+  through mfs. That area is the save, `saves/<game id>.disk.bin` beside the SRAM's `<game id>.bin` (the Kit's cups
+  are in SRAM): the .ndd's own bytes until the first write, written a second after the last write (five at most
+  after the first), as SRAM is. The .ndd is never written.
 - **Microcodes.** Graphics: F3DEX2 (fifo, and its Rej), F3DLX2.Rej, L3DEX2 and the game's own F3DFLX2.Rej, which RT64
   knows by its hash but typed Unknown, so its lists ran as RDP commands. `runtime-patches/rt64-0001` draws it as
   F3DEX2 plus its two differences, as GLideN64 has them: MOVEMEM's light 1 is an alpha light, and its texture gen
