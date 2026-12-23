@@ -48,8 +48,8 @@
 
 #include "fzerox.h"
 #ifdef FZEROX_EXPANSION_KIT
-#include "expansion_kit.h"
-#include "leo_dd.h"
+#include "../game/expansion_kit.h"
+#include "../game/leo_dd.h"
 #endif
 #include "librecomp/game.hpp"
 #include "librecomp/mods.hpp"
