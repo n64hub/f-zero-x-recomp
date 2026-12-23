@@ -1,0 +1,46 @@
+// The Expansion Kit's depth buffer, moved out of the Kit's memory into the patches', whole.
+//
+// The Kit's is at 0x803DBC00, 320x240, and reaches past what the Kit leaves for it at both ends: its first 8 lines are
+// also the end of the arena a transition takes its work memory from (0x803DD000, src/sys/segment.c), and its last 8 are
+// the start of the audio's heap (0x80400000). On a console nothing shows it, since the Kit clears and draws depth only
+// in its frame, lines 8 to 232. A picture drawn to the window's edges (widescreen.c, screen.c) uses every line: the
+// cleared depth then lay in a transition's list of tiles, which never finished, and in the sound's memory. The USA
+// game's arena ends below its depth buffer and nothing lies above it, so its stays where it is.
+//
+// The buffer's address is in four of the Kit's lists, machine create's in its overlay, and in the course editor's own
+// commands (CourseEdit_DrawSetup) in the frame's list. Each is changed as the frame is sent (../interpolation.c's
+// Gfx_FullSync), which costs nothing where it is done already.
+
+#include "patches.h"
+#include "depth_buffer.h"
+
+#define KIT_DEPTH_BUFFER 0x003DBC00
+
+extern Gfx ek_D_8076CAF8[];     // Clears the frame's depth: TextureUtils_LoadFramebufferTexture's,
+extern Gfx ek_D_8076CE28[];     // and the two a screen starts with (src/game/194E0.c).
+extern Gfx ek_D_8076CF10[];
+extern Gfx ek_D_xk3_801373B0[]; // Machine create's.
+
+static u16 __attribute__((aligned(64))) sDepthBuffer[SCREEN_HEIGHT][SCREEN_WIDTH];
+
+// The commands from start to end that name the Kit's depth buffer, as the depth image or as the colour image a clear
+// fills.
+static void DepthBuffer_MoveIn(Gfx* start, Gfx* end) {
+    Gfx* gfx;
+
+    for (gfx = start; gfx < end; gfx++) {
+        u32 op = gfx->words.w0 >> 24;
+
+        if (((op == G_SETZIMG) || (op == G_SETCIMG)) && (gfx->words.w1 == KIT_DEPTH_BUFFER)) {
+            gfx->words.w1 = OS_K0_TO_PHYSICAL(sDepthBuffer);
+        }
+    }
+}
+
+void DepthBuffer_Move(Gfx* start, Gfx* end) {
+    DepthBuffer_MoveIn(ek_D_8076CAF8, ek_D_8076CAF8 + 9);
+    DepthBuffer_MoveIn(ek_D_8076CE28, ek_D_8076CE28 + 26);
+    DepthBuffer_MoveIn(ek_D_8076CF10, ek_D_8076CF10 + 26);
+    DepthBuffer_MoveIn(ek_D_xk3_801373B0, ek_D_xk3_801373B0 + 5);
+    DepthBuffer_MoveIn(start, end);
+}

@@ -305,7 +305,10 @@ static void tag_list(Gfx* start, Gfx* end) {
 }
 
 #ifdef EXPANSION_KIT
-// The Kit's (ek/interpolation.c), and its course editor's: the editor's vertices in segment 6, and its lists.
+// The Kit's (ek/interpolation.c): the course editor's vertices in segment 6, its message over the editor
+// (func_xk1_8002ED64) and over any screen while the disk is busy (func_xk1_8002F9DC), and its depth buffer.
+#include "ek/depth_buffer.h"
+
 extern unk_80128C94* D_80128C90;
 extern bool gInCourseEditor;
 #endif
@@ -332,6 +335,9 @@ RECOMP_PATCH void Gfx_FullSync(void) {
     gSPEndDisplayList(gMasterDisp++);
 
     if ((sListStart >= gGfxPool->gfxBuffer) && (sListStart < gMasterDisp)) {
+#ifdef EXPANSION_KIT
+        DepthBuffer_Move(sListStart, gMasterDisp);
+#endif
         tag_list(sListStart, gMasterDisp);
     }
 
