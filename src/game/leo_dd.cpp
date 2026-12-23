@@ -13,8 +13,7 @@
 //
 // The Kit's toml hooks each of these functions (by its name in the Kit's symbols) with
 //     text = "{ void leo_dd_<name>(uint8_t*, recomp_context*); leo_dd_<name>(rdram, ctx); return; }"
-// and LeoFault_LoadFontSet with "{ return; }": it copies the error screen's font from the drive's ROM (DMA from
-// LeoGetKAdr's address), which the runtime has none of and never posts the DMA for.
+// The rest of what the Kit needs of the drive, its ROM's font, is expansion_kit.cpp's.
 #include "leo_dd.h"
 
 #include <algorithm>

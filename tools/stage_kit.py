@@ -15,6 +15,9 @@ beside the USA game (its disk at roms/fzerox-expansion.us.ndd):
   to its own. ek.toml's [[patches.data]], which N64Recomp doesn't have, become instruction patches: the words from
   `first` to `last` are data in the middle of a function, which the code never runs but N64Recomp would refuse, so
   each is made a nop.
+- patches.toml: the root's patches.toml for a build with the Kit (CMakeLists.txt), whose patches/ek/ name the Kit's
+  functions and data: its paths from here, syms.toml and us+ek.toml for the USA game's own, and the Kit's data symbols
+  beside the USA game's.
 
 A file whose contents come out the same is left as it is. Prints the config's path.
 
@@ -125,6 +128,23 @@ def check(config):
             sys.exit(f"the combined config's {key} isn't us.toml's and ek.toml's")
 
 
+def patches_config():
+    """patches.toml's text with its paths made to work from build/ek/, and the two games' symbols and hooks."""
+    config = (ROOT / "patches.toml").read_text()
+    root = ROOT.as_posix()
+    values = {"elf_path": f"{root}/patches/patches.elf", "output_func_path": f"{root}/RecompiledPatches",
+              "output_binary_path": f"{root}/patches/patches.bin", "func_reference_syms_file": "syms.toml",
+              "data_reference_syms_files": [f"{root}/syms/fzerox.us.datasyms.toml",
+                                            f"{root}/syms/fzerox.ek.datasyms.toml"],
+              "hook_configs": ["us+ek.toml"]}
+    for key, value in values.items():
+        config, found = re.subn(rf"^{key} = .*$", lambda m: f"{key} = {json.dumps(value)}", config, count=1, flags=re.M)
+        if not found:
+            sys.exit(f"patches.toml: no {key}")
+    return ("# Written by tools/stage_kit.py from patches.toml: the patches of the USA game and the Expansion Kit.\n"
+            + config)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     if sys.argv[1:] == ["--flat-image"]:
@@ -155,6 +175,7 @@ def main():
     config = ("# Written by tools/stage_kit.py from us.toml and ek.toml: the USA game and the Expansion Kit in one run.\n"
               + config)
     write(OUT / "us+ek.toml", config.encode())
+    write(OUT / "patches.toml", patches_config().encode())
     print((OUT / "us+ek.toml").relative_to(ROOT).as_posix())
 
 

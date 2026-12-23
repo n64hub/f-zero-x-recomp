@@ -158,6 +158,15 @@ if (FZEROX_EXPANSION_KIT)
         message(FATAL_ERROR "FZEROX_EXPANSION_KIT is on but RecompiledFuncs/ has no Expansion Kit: run tools/recompile.sh "
             "with roms/fzerox-expansion.us.ndd there")
     endif()
+    # The patches' config with the Kit's symbols, which tools/stage_kit.py wrote for the same run.
+    set(FZX_PATCHES_CONFIG ${CMAKE_SOURCE_DIR}/build/ek/patches.toml)
+    set(FZX_PATCHES_KIT 1)
+    if (NOT EXISTS ${FZX_PATCHES_CONFIG})
+        message(FATAL_ERROR "FZEROX_EXPANSION_KIT is on but build/ek/patches.toml isn't there: run tools/recompile.sh")
+    endif()
+else()
+    set(FZX_PATCHES_CONFIG ${CMAKE_SOURCE_DIR}/patches.toml)
+    set(FZX_PATCHES_KIT 0)
 endif()
 
 # PatchesLib: the patches (patches/), compiled for MIPS by patches/Makefile and recompiled by N64Recomp patches.toml
@@ -191,7 +200,7 @@ if (FZX_PATCHES)
 
     # make is incremental, so this runs every build and relinks only when a patch source changed.
     add_custom_target(PatchesBin
-        COMMAND ${CMAKE_COMMAND} -E env CC=${PATCHES_C_COMPILER} LD=${PATCHES_LD} make
+        COMMAND ${CMAKE_COMMAND} -E env CC=${PATCHES_C_COMPILER} LD=${PATCHES_LD} make KIT=${FZX_PATCHES_KIT}
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/patches
         BYPRODUCTS ${CMAKE_SOURCE_DIR}/patches/patches.elf
     )
@@ -213,9 +222,9 @@ if (FZX_PATCHES)
             ${CMAKE_SOURCE_DIR}/RecompiledPatches/recomp_overlays.inl
             ${CMAKE_SOURCE_DIR}/RecompiledPatches/funcs.h
         COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/RecompiledPatches
-        COMMAND ${FZX_N64RECOMP} patches.toml
+        COMMAND ${FZX_N64RECOMP} ${FZX_PATCHES_CONFIG}
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        DEPENDS ${CMAKE_SOURCE_DIR}/patches/patches.elf ${CMAKE_SOURCE_DIR}/patches.toml
+        DEPENDS ${CMAKE_SOURCE_DIR}/patches/patches.elf ${FZX_PATCHES_CONFIG}
     )
 
     add_custom_command(OUTPUT ${CMAKE_SOURCE_DIR}/RecompiledPatches/patches_bin.c ${CMAKE_SOURCE_DIR}/RecompiledPatches/patches_bin.h
@@ -248,6 +257,10 @@ endif()
 
 if (FZEROX_EXPANSION_KIT)
     target_compile_definitions(FZeroXRecompiled PRIVATE FZEROX_EXPANSION_KIT)
+    target_sources(FZeroXRecompiled PRIVATE
+        ${CMAKE_SOURCE_DIR}/src/game/expansion_kit.cpp
+        ${CMAKE_SOURCE_DIR}/src/game/drive_font.cpp
+    )
 endif()
 
 target_include_directories(FZeroXRecompiled PRIVATE

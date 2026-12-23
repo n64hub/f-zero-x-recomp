@@ -102,11 +102,36 @@ text = "{ void leo_dd_LeoLBAToByte(uint8_t*, recomp_context*); leo_dd_LeoLBAToBy
 func = "ek_LeoByteToLBA"
 text = "{ void leo_dd_LeoByteToLBA(uint8_t*, recomp_context*); leo_dd_LeoByteToLBA(rdram, ctx); return; }"
 
-# The error screen's font, which it copies from the drive's ROM by a DMA the runtime never posts: the screen's text
-# is left blank.
+# What src/game/expansion_kit.cpp does for the Kit's code (its header says why).
+#
+# The loaders of the Kit's overlays from the disk: which code is about to be where, then the function itself.
 [[patches.hook]]
-func = "ek_LeoFault_LoadFontSet"
-text = "{ return; }"
+func = "ek_DiskDrive_LoadOverlay"
+text = "{ void expansion_kit_load_overlay(uint8_t*, recomp_context*); expansion_kit_load_overlay(rdram, ctx); }"
+
+[[patches.hook]]
+func = "ek_DiskDrive_LoadOverlayProgressBar"
+text = "{ void expansion_kit_load_overlay(uint8_t*, recomp_context*); expansion_kit_load_overlay(rdram, ctx); }"
+
+[[patches.hook]]
+func = "ek_func_800750B0"
+text = "{ void expansion_kit_load_overlay(uint8_t*, recomp_context*); expansion_kit_load_overlay(rdram, ctx); }"
+
+# The PI's registers for the drive's ROM: the runtime's own handle instead.
+[[patches.hook]]
+func = "ek_osDriveRomInit"
+text = "{ void expansion_kit_osDriveRomInit(uint8_t*, recomp_context*); expansion_kit_osDriveRomInit(rdram, ctx); return; }"
+
+# A read of the drive's ROM, all of its font, is answered at once; any other goes on to the function.
+[[patches.hook]]
+func = "ek_func_80768B88"
+text = "{ int expansion_kit_read_drive_rom(uint8_t*, recomp_context*); if (expansion_kit_read_drive_rom(rdram, ctx)) return; }"
+
+# LeoFault_CopyFontToRam's choice between that function and osEPiStartDma, by the kind of drive: always that function.
+[[patches.instruction]]
+func = "ek_LeoFault_CopyFontToRam"
+vram = 0x8070F1D8
+value = 0 # bne $t1, $at, 0x8070F1F0
 
 # The English disk's text drawing was rewritten in assembly over the Japanese code, in the same space. In six calls the
 # delay slot adds to $ra, so the function called returns somewhere else than after the call: back to the top of a
