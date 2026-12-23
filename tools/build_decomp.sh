@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the decomp (lib/fzerox's commit) from your ROMs and brings its ELFs back for tools/gen_syms.sh: the USA game's,
-# and the 64DD Expansion Kit's when its two files are in roms/ (README, The ROM). It runs in
+# and the 64DD Expansion Kit's when the Japanese disk and cartridge are in roms/. It runs in
 # tools/docker/Dockerfile.decomp's image with Docker, here or on a Linux host over ssh (BUILD_HOST). Never in CI: the
 # build needs the ROMs.
 #
@@ -12,6 +12,9 @@
 # The Kit is the decomp's EXPANSION_KIT=1 build (jp/ek), in the same checkout: `make setup` reads the disk's code and
 # data blocks into one flat image (tools/extract_baserom.py, baserom.jp.ek.z64dd), which is what splat splits, and the
 # Japanese cartridge (rev0) gives the header. Its result is checked against fzerox-expansion.jp.ek.md5 the same way.
+#
+# The decomp's Kit is the Japanese disk, so that disk and its cartridge are needed here, for the symbols, though the
+# program recompiled is the English disk's: tools/gen_syms.py carries the symbols over to it.
 #
 # Into build/decomp/: fzerox.us.rev0.mdebug.elf, and for the Kit fzerox-expansion.jp.ek.mdebug.elf and the flat image
 # it was built from. Nothing from it is committed but what tools/gen_syms.sh writes from it.

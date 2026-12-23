@@ -5,9 +5,9 @@
 # so a build recompiles only the ones that changed. N64Recomp and RSPRecomp are the ones the runtime pins, built by
 # tools/build_n64recomp.sh, which takes the arguments.
 #
-# With the 64DD Expansion Kit's two files in roms/ too (README, The ROM), the Kit's code is recompiled in the same run,
+# With the 64DD Expansion Kit's disk in roms/ too (README, Building), the Kit's code is recompiled in the same run,
 # into the same RecompiledFuncs/: tools/stage_kit.py stages in build/ek/ the image it reads (the USA ROM with the Kit's
-# code at 0x10000000), the two games' symbols and the config (us.toml with ek.toml's additions). Without them the run
+# code at 0x10000000), the two games' symbols and the config (us.toml with ek.toml's additions). Without it the run
 # is us.toml's alone.
 #
 # Usage: tools/recompile.sh [cmake arguments, e.g. -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl]
@@ -15,7 +15,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 bash tools/build_n64recomp.sh "$@"
 config=us.toml
-if [[ -f roms/fzerox.jp.z64 && -f roms/fzerox-expansion.jp.ndd ]]; then
+if [[ -f roms/fzerox-expansion.us.ndd ]]; then
     if command -v py > /dev/null; then python=(py -3); else python=(python3); fi
     config="$("${python[@]}" tools/stage_kit.py)"
 fi

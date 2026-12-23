@@ -23,9 +23,14 @@ linker script gives it.
   function N64Recomp leaves to the runtime (its reimplemented_funcs and ignored_funcs, src/symbol_lists.cpp: most of
   libultra) keeps its name, so the runtime's version still replaces the Kit's as it does the cartridge's; one it
   recompiles under a new name (renamed_funcs: sinf, memcpy, ...) is prefixed too, or both copies would be emitted
-  under one name. The dump names the function at the entrypoint recomp_entrypoint; the Kit's becomes ek_entrypoint.
+  under one name.
+  The decomp is of the Japanese disk, and the one recompiled is the English one, which was made from it by editing it
+  in place: every section, and every function but those KIT_CHANGES lists, is where the decomp has it, and only the
+  code's words differ. So the ELF is the Japanese disk's, checked against that disk's flat image, and the functions
+  written are the English one's, checked by check_kit() against its flat image (<image> then <English image>).
 
-Usage: py -3 -I tools/gen_syms.py <N64Recomp> us|ek <elf> <image>
+Usage: py -3 -I tools/gen_syms.py <N64Recomp> us <elf> <image>
+       py -3    tools/gen_syms.py <N64Recomp> ek <elf> <image> <English image>
 """
 import re
 import struct
@@ -51,15 +56,29 @@ BUILDS = {
         "rom_base": 0,
     },
     "ek": {
-        # The Kit's entry (asm/jp/ek/entrypoint.s), where ovl_i11 sends the cartridge once it has read the code off the
-        # disk; its main runs in the Expansion Pak's 8 MB.
-        "entrypoint": 0x806F2800,
+        # The Kit's entry (asm/jp/ek/entrypoint.s), 0x806F2800, where ovl_i11 sends the cartridge once it has read the
+        # code off the disk, is a function with its size in the ELF like any other: N64Recomp looks for an entrypoint
+        # at ROM 0x1000 only, a cartridge's.
+        "entrypoint": None,
         # The same two, in the Kit's own libleo (leo/lib/getkadr and leo/lib/getaadr in yamls/jp/ek/main.yaml), in
         # its main.
         "extra_functions": {".main": [("LeoGetKAdr", 0x8075BB20, 0xB8), ("LeoGetAAdr", 0x8075C620, 0x70)]},
         "prefix": "ek_",
         "rom_base": KIT_ROM_BASE,
     },
+}
+# The English disk's functions that aren't where the Japanese disk has one, by section: (VRAM, size), 0 for one of the
+# Japanese disk's that is gone. The English disk rewrote them in assembly over the Japanese code: two are entries into
+# the one after them (0x8002EAF0, 0x800C2670), and func_800264C0 runs on into func_800264D0, which goes around
+# func_8002656C to its end. Those overlap, so N64Recomp makes a whole function of each.
+KIT_CHANGES = {
+    ".main": [(0x80773A30, 0x20)],
+    ".expansion_kit": [
+        (0x80025D2C, 0x64), (0x80025D90, 0x54), (0x800264C0, 0x1E8), (0x800264D0, 0x1D8), (0x80026670, 0x14),
+        (0x800266A8, 0x74), (0x8002EAF0, 0xE4), (0x8002EAF4, 0xE0), (0x8002EBE4, 0x60), (0x8002EC50, 0x34),
+        (0x8002EC8C, 0x5C), (0x8002ECE8, 0x74), (0x8002F9DC, 0x70)],
+    ".ovl_i2": [(0x800C2670, 0x5C), (0x800C2674, 0x58)],
+    ".course_edit": [(0x800EA948, 8), (0x800F2E4C, 0x238), (0x800F3084, 0xC4)],
 }
 
 
@@ -107,6 +126,78 @@ def add_functions(dump, extra_functions):
     return dump
 
 
+FUNCTION = re.compile(r'^    \{ name = "([^"]+)", vram = 0x([0-9A-F]+), size = 0x([0-9A-F]+) \},\n', re.M)
+
+
+def carry(dump, changes):
+    """The dump with KIT_CHANGES made to its functions: resized, added (as func_<VRAM>) or left out."""
+    def section(m):
+        todo = dict(changes.get(m.group(1), ()))
+
+        def function(f):
+            size = todo.pop(int(f.group(2), 16), None)
+            if size is None:
+                return f.group(0)
+            return f'    {{ name = "{f.group(1)}", vram = 0x{f.group(2)}, size = 0x{size:X} }},\n' if size else ""
+
+        body = FUNCTION.sub(function, m.group(2))
+        if 0 in todo.values():
+            sys.exit(f"{m.group(1)}: KIT_CHANGES leaves out a function the decomp doesn't have")
+        return m.group(0).replace(m.group(2), body + "".join(
+            f'    {{ name = "func_{v:08X}", vram = 0x{v:08X}, size = 0x{s:X} }},\n' for v, s in sorted(todo.items())))
+
+    return re.sub(r'^name = "([^"]+)"\n(?:(?!functions).*\n)*functions = \[\n((?: .*\n)*)\]', section, dump, flags=re.M)
+
+
+def check_kit(dump, image, patches, skip):
+    """What is wrong with the dump's functions for the image's code, as a set of lines: a call or a jump to where no
+    function starts, a branch out of its function, a function that runs off its end, and a $ra changed by adding to
+    it, which N64Recomp can't follow. The image's words are read with ek.toml's instruction patches made to them."""
+    sections = []
+    for m in re.finditer(r'^name = "([^"]+)"\nrom = 0x([0-9A-F]+)\nvram = 0x([0-9A-F]+)\nsize = 0x([0-9A-F]+)\n'
+                         r'(?:(?!\[\[).*\n)*', dump, re.M):
+        sections.append((int(m.group(2), 16) - int(m.group(3), 16),
+                         [(n, int(v, 16), int(s, 16)) for n, v, s in FUNCTION.findall(m.group(0))]))
+    starts = {v for _, functions in sections for _, v, _ in functions}
+    wrong = set()
+    for base, functions in sections:
+        for name, vram, size in functions:
+            if name in skip:
+                continue
+            words = [patches.get((name, vram + i), struct.unpack_from(">I", image, base + vram + i)[0])
+                     for i in range(0, size, 4)]
+            ends = False
+            for i, w in enumerate(words):
+                at, op, rs, rt = vram + 4 * i, w >> 26, w >> 21 & 31, w >> 16 & 31
+                target = None
+                if op in (2, 3):
+                    target = at & 0xF0000000 | (w & 0x3FFFFFF) << 2
+                elif op in (1, 4, 5, 6, 7, 20, 21, 22, 23) or op == 17 and rs == 8:
+                    target = at + 4 + ((w & 0xFFFF ^ 0x8000) - 0x8000) * 4
+                if op == 3 and target not in starts:
+                    wrong.add(f"{name}: 0x{at:08X} calls 0x{target:08X}, where no function starts")
+                elif op != 3 and target is not None and not vram <= target < vram + size and target not in starts:
+                    wrong.add(f"{name}: 0x{at:08X} branches to 0x{target:08X}, outside it")
+                if op == 9 and rs == rt == 31:
+                    wrong.add(f"{name}: 0x{at:08X} adds to $ra")
+                # jr, j, b and eret go; whatever else follows the delay slot must be nops.
+                if op == 0 and w & 63 == 8 or op == 2 or op == 4 and rs == rt or w == 0x42000018:
+                    ends = not any(words[i + 2:])
+            if not ends:
+                wrong.add(f"{name}: runs off its end at 0x{vram + size:08X}")
+    return wrong
+
+
+def kit_patches():
+    """ek.toml's [[patches.instruction]] and [[patches.data]] (tools/stage_kit.py), as {(function, VRAM): word}."""
+    import tomllib
+    patches = tomllib.loads((ROOT / "ek.toml").read_text(encoding="utf-8"))["patches"]
+    words = {(p["func"], p["vram"]): p["value"] for p in patches.get("instruction", [])}
+    for p in patches.get("data", []):
+        words.update({(p["func"], vram): 0 for vram in range(p["first"], p["last"] + 4, 4)})
+    return words
+
+
 def runtime_functions():
     """The names N64Recomp doesn't recompile, leaving them to the runtime: its reimplemented_funcs and ignored_funcs."""
     source = (ROOT / "lib/N64ModernRuntime/N64Recomp/src/symbol_lists.cpp").read_text()
@@ -126,21 +217,20 @@ def relocate(text, prefix, rom_base, keep=frozenset()):
     # The data dump's first section, named "", holds the absolute symbols.
     text = re.sub(r'^name = "\.', lambda m: f'{m.group(0)}{prefix}', text, flags=re.M)
     text = re.sub(r'^rom = 0x([0-9A-F]+)', lambda m: f"rom = 0x{int(m.group(1), 16) + rom_base:08X}", text, flags=re.M)
-    text = text.replace('{ name = "recomp_entrypoint",', '{ name = "entrypoint",')
     return re.sub(r'\{ name = "([^"]+)"', lambda m: m.group(0) if m.group(1) in keep else f'{{ name = "{prefix}{m.group(1)}"',
                   text)
 
 
 def main():
-    if len(sys.argv) != 5 or sys.argv[2] not in BUILDS:
-        sys.exit(__doc__.strip().splitlines()[-1])
+    if len(sys.argv) != {"us": 5, "ek": 6}.get(sys.argv[2] if len(sys.argv) > 2 else None):
+        sys.exit("\n".join(__doc__.strip().splitlines()[-2:]))
     build = BUILDS[sys.argv[2]]
     n64recomp, elf, rom = (Path(a).resolve() for a in (sys.argv[1], sys.argv[3], sys.argv[4]))
     with tempfile.TemporaryDirectory() as tmp:
         config = Path(tmp) / "context.toml"
         config.write_text(
             "[input]\n"
-            f"entrypoint = 0x{build['entrypoint']:08X}\n"
+            + (f"entrypoint = 0x{build['entrypoint']:08X}\n" if build["entrypoint"] else "") +
             f'elf_path = "{elf.as_posix()}"\n'
             'output_func_path = "out"\n'
             # The decomp's bss sections are named <segment>_bss (splat's linker scripts).
@@ -153,6 +243,19 @@ def main():
         dump = add_functions(dump, build["extra_functions"])
         data = (Path(tmp) / "data_dump.toml").read_text()
     keep = runtime_functions() if build["prefix"] else frozenset()
+    if len(sys.argv) == 6:
+        # The Japanese disk's functions against its own code first: what the check says of those, the decomp's way of
+        # splitting a function, isn't the English disk's.
+        english = Path(sys.argv[5]).read_bytes()
+        unprefixed = {(name.removeprefix(build["prefix"]), vram): w for (name, vram), w in kit_patches().items()}
+        known = check_kit(dump, rom.read_bytes(), {}, keep)
+        dump = carry(dump, KIT_CHANGES)
+        wrong = check_kit(dump, english, unprefixed, keep) - known
+        missing = {f"ek.toml patches {name} at 0x{vram:08X}, which isn't in it" for name, vram in unprefixed
+                   if not any(n == name and int(v, 16) <= vram < int(v, 16) + int(s, 16)
+                              for n, v, s in FUNCTION.findall(dump))}
+        if wrong or missing:
+            sys.exit("the English disk's functions:\n" + "\n".join(sorted(wrong | missing)))
     dump = relocate(dump, build["prefix"], build["rom_base"], keep)
     data = relocate(data, build["prefix"], build["rom_base"])
     out = ROOT / "syms"

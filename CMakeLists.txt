@@ -143,10 +143,10 @@ file(GLOB FUNC_C_SOURCES ${CMAKE_SOURCE_DIR}/RecompiledFuncs/*.c)
 file(GLOB FUNC_CXX_SOURCES ${CMAKE_SOURCE_DIR}/RecompiledFuncs/*.cpp)
 target_sources(RecompiledFuncs PRIVATE ${FUNC_C_SOURCES} ${FUNC_CXX_SOURCES})
 
-# The 64DD Expansion Kit, recompiled into the same RecompiledFuncs by tools/recompile.sh when its disk and the Japanese
-# cartridge are in roms/ (its names start with ek_). On by default then; the game's sources see FZEROX_EXPANSION_KIT.
-# Without them the build is the USA game's alone.
-if (EXISTS ${CMAKE_SOURCE_DIR}/roms/fzerox.jp.z64 AND EXISTS ${CMAKE_SOURCE_DIR}/roms/fzerox-expansion.jp.ndd)
+# The 64DD Expansion Kit, recompiled into the same RecompiledFuncs by tools/recompile.sh when its disk (in
+# English) is in roms/ (its names start with ek_). On by default then; the game's sources see FZEROX_EXPANSION_KIT.
+# Without it the build is the USA game's alone.
+if (EXISTS ${CMAKE_SOURCE_DIR}/roms/fzerox-expansion.us.ndd)
     set(FZEROX_EXPANSION_KIT_DEFAULT ON)
 else()
     set(FZEROX_EXPANSION_KIT_DEFAULT OFF)
@@ -156,7 +156,7 @@ if (FZEROX_EXPANSION_KIT)
     file(STRINGS ${CMAKE_SOURCE_DIR}/RecompiledFuncs/funcs.h FZEROX_KIT_ENTRY REGEX "ek_entrypoint" LIMIT_COUNT 1)
     if (NOT FZEROX_KIT_ENTRY)
         message(FATAL_ERROR "FZEROX_EXPANSION_KIT is on but RecompiledFuncs/ has no Expansion Kit: run tools/recompile.sh "
-            "with roms/fzerox.jp.z64 and roms/fzerox-expansion.jp.ndd there")
+            "with roms/fzerox-expansion.us.ndd there")
     endif()
 endif()
 
@@ -269,16 +269,16 @@ target_include_directories(FZeroXRecompiled PRIVATE
 )
 
 # The unit test of the Expansion Kit's disk (tests/leo_dd_test.cpp), which needs nothing of the runtime:
-# cmake --build <build> --target LeoDDTest, then ctest -R leo_dd. With the Kit's disk image and the decomp's flat
-# image of it (lib/fzerox's tools/extract_baserom.py) where the build finds them, it reads the second from the first.
+# cmake --build <build> --target LeoDDTest, then ctest -R leo_dd. With the Kit's disk image in
+# roms/ and the flat image tools/recompile.sh makes of it (tools/stage_kit.py), it reads the second from the first.
 if (NOT EMSCRIPTEN)
     enable_testing()
     add_executable(LeoDDTest EXCLUDE_FROM_ALL
         ${CMAKE_SOURCE_DIR}/tests/leo_dd_test.cpp
         ${CMAKE_SOURCE_DIR}/src/game/leo_dd_disk.cpp
     )
-    set(FZX_KIT_NDD ${CMAKE_SOURCE_DIR}/roms/fzerox-expansion.jp.ndd)
-    set(FZX_KIT_FLAT ${CMAKE_SOURCE_DIR}/lib/fzerox/baserom.jp.ek.z64dd)
+    set(FZX_KIT_NDD ${CMAKE_SOURCE_DIR}/roms/fzerox-expansion.us.ndd)
+    set(FZX_KIT_FLAT ${CMAKE_SOURCE_DIR}/build/ek/fzerox-expansion.us.z64dd)
     add_test(NAME leo_dd COMMAND LeoDDTest ${FZX_KIT_NDD} ${FZX_KIT_FLAT})
 endif()
 

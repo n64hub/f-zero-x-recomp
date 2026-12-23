@@ -19,29 +19,40 @@ finding that explains the game's code goes here or beside that code.
   a console without one does. `us.toml` stubs the 64DD's boot of a disk game, and `src/game/libultra.cpp` has the
   64DD's and the other libultra functions N64Recomp leaves out that the game's code links in.
 - **The Expansion Kit's code** (the 64DD disk's, not played yet) is recompiled in the same N64Recomp run as the USA
-  game's, into the same `RecompiledFuncs`, when its disk and the Japanese cartridge are in `roms/`
-  (`tools/recompile.sh`, `tools/stage_kit.py`). The run reads one image, the USA ROM with the Kit's flat image (the
-  decomp's `tools/extract_baserom.py`: the disk's code and data blocks one after the other) at 0x10000000;
-  N64Recomp checks only that a function lies inside the image it is given, so offsets past a cartridge's 64 MB are
-  fine. Its names are the decomp's with `ek_` before them (`syms/fzerox.ek.*.toml`, `tools/gen_syms.py`), but for the
+  game's, into the same `RecompiledFuncs`, when its disk is in `roms/` (`tools/recompile.sh`, `tools/stage_kit.py`).
+  The disk is the one in English (ID "EFZE"), and it runs with the USA cartridge. The run reads one image, the USA ROM
+  with the Kit's flat image (the decomp's `tools/extract_baserom.py`: the disk's code and data blocks one after the
+  other) at 0x10000000; N64Recomp checks only that a function lies inside the image it is given, so offsets past a
+  cartridge's 64 MB are fine. Its names are the decomp's with `ek_` before them (`syms/fzerox.ek.*.toml`, `tools/gen_syms.py`), but for the
   libultra functions the runtime implements, which keep theirs. The Kit's `main` runs from the Expansion Pak's 8 MB
   (entry 0x806F2800); its overlays go in the low 4 MB, and the course editor and the machine creator share their VRAM
   with others (0x800D6D90 and 0x8012B520). N64Recomp makes a call into a VRAM two sections share a lookup at run time,
   as it does the USA game's overlays'. `ek.toml` hooks the leo library's calls to the drive (The Expansion Kit's
   drive, below).
+- **The disk in English, from the Japanese one's symbols.** The decomp is of the Japanese disk only (its `jp/ek` build
+  matches), and the English disk is that one edited in place: the same blocks and sections at the same places, and all
+  but a few functions where they were, so the decomp's symbols fit it but for those `tools/gen_syms.py` lists
+  (`KIT_CHANGES`), which also checks every call and jump of the English code against them. What changed is mostly how
+  text is drawn, in hand-written assembly packed into the old code's space, which N64Recomp can't always follow: some
+  functions run on into another or start inside one (written as overlapping functions), and six calls add to `$ra` in
+  their delay slot, to return elsewhere, three of them over data (`ek.toml` patches those into plain calls). A
+  function's name is what the Japanese disk has there: `ek_LeoFault_DrawErrorMessage` draws the English disk's other
+  text too.
 - **The Kit's reads of the ROM.** Its own copies of the three functions above read the cartridge's boot code words
   through KSEG1 as the USA game does (`ek_Racer_InitMachineStats`, `ek_func_i6_8011DBD0`,
   `ek_Machine_DrawBlueFalconLod1`), and need the same patches. The drive's ROM (its fonts and the like) is read by
   DMA, through the handle `osDriveRomInit` returns (`src/sys/sys_main.c`, `src/leo/leo_fault_dd.c`, the
   `expansion_kit` overlay, the audio's disk loader), and the disk's and the cartridge's data through the Kit's own
-  DMA thread (`src/sys/disk/75000.c`, `osEPiStartDma`), not through KSEG1.
+  DMA thread (`src/sys/disk/75000.c`, `osEPiStartDma`), not through KSEG1. `osDriveRomInit` itself is recompiled
+  (`ek_osDriveRomInit`) and sets the PI's registers, so the Kit's `Main_ThreadEntry` and `AudioLoad_Init`, which call
+  it, need it replaced before the Kit can start.
 - **The Expansion Kit's drive.** The Kit's program (its leo library, `lib/fzerox` src/leo/lib) asks the drive
   through libleo's calls, and `ek.toml` hooks each at its start to `src/game/leo_dd.cpp`, which answers it at
   once from the disk: the drive's registers, its interrupt and libleo's manager thread aren't there. A hook, not a
   stub, because `mfs_handlers.c` calls six of them through pointers, so they stay in the function table. The disk is
   the player's .ndd, read only, laid out by LBA as `leo_dd_disk.cpp` says (the decomp's `leo_tbl.c`). The game's
   LBAs are the drive's less 24, its system area: copies of the disk type at LBAs 0, 1, 8 and 9, the disk's ID
-  ("EFZJ") at 14. The Kit reads only from the disk whose ID is in `leoBootID` (0x800001A0), which the cartridge sets
+  ("EFZE") at 14. The Kit reads only from the disk whose ID is in `leoBootID` (0x800001A0), which the cartridge sets
   before it boots the disk (`ovl_i11`), so the Kit's start sets it too (`leo_dd::set_boot_id`). Its error screen's
   font comes from the drive's ROM, which the runtime hasn't: `LeoFault_LoadFontSet` is hooked to return, so that
   screen's text is blank.
