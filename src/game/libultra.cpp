@@ -63,7 +63,7 @@ extern "C" void __osSetCause_recomp(uint8_t* rdram, recomp_context* ctx) {
 extern "C" void __osSetCount_recomp(uint8_t* rdram, recomp_context* ctx) {
 }
 
-// Prints nothing in the Kit's own build either (_FINALROM): the Kit's audio says when a disk load is idle or has no address
-// (src/audio/disk/lib/load.c).
+// Prints nothing in the Kit's own build either (_FINALROM): the Kit's audio says when a disk load is idle or has no
+// address (src/audio/disk/lib/load.c).
 extern "C" void rmonPrintf_recomp(uint8_t* rdram, recomp_context* ctx) {
 }
