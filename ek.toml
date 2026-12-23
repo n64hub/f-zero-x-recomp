@@ -243,3 +243,87 @@ last = 0x8002F9C4
 func = "ek_CourseEdit_DrawMain"
 first = 0x800DFF20
 last = 0x800DFF20
+
+# Widescreen's HUD, as us.toml has the USA game's (its comment says what each does; src/game/hud_align.cpp): the Kit's
+# functions, whose number of players is the Kit's own. ek_Menus_Draw's is after its HUD's loop, its display list in $s3.
+
+[[patches.hook]]
+func = "ek_Hud_DrawHud"
+text = "{ void fzx_ek_hud_scissor(uint8_t*, gpr*); fzx_ek_hud_scissor(rdram, &ctx->r4); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawLapRectangle"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawLapCounter"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawPlayerLives"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawRacePortraits"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawTimeRectangle"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_UpdatePlayerHudInfo"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawEnergyOutlineRectangle"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawEnergyBar"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawKOStars"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawDeathRaceTimer"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawDeathRaceBest"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawDeathRaceBestTime"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Minimap_DrawCourseMinimap"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawPlayerSpeed"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_UpdateRaceIntervalInfo"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawPracticeBestLap"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawReverse"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawPosition"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_Menus_Draw"
+before_vram = 0x80058860
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r19, 0); }"

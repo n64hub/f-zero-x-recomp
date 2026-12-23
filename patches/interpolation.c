@@ -304,15 +304,30 @@ static void tag_list(Gfx* start, Gfx* end) {
     }
 }
 
-// src/sys/sys_gfx.c's for the US build, with RT64's extended commands enabled first: every frame's list starts here.
+#ifdef EXPANSION_KIT
+// The Kit's (ek/interpolation.c), and its course editor's: the editor's vertices in segment 6, and its lists.
+extern unk_80128C94* D_80128C90;
+extern bool gInCourseEditor;
+#endif
+
+// src/sys/sys_gfx.c's, with RT64's extended commands enabled first: every frame's list starts here.
 RECOMP_PATCH void Gfx_LoadSegments(void) {
+#ifdef EXPANSION_KIT
+    Segment_SetPhysicalAddress(6, &D_80128C90[D_800DCCFC]);
+#endif
     gEXEnable(gMasterDisp++);
     sListStart = gMasterDisp;
     gMasterDisp = Segment_SetTableAddresses(gMasterDisp);
 }
 
-// src/sys/sys_gfx.c's for the US build, then the frame's list tagged.
+// src/sys/sys_gfx.c's, then the frame's list tagged.
 RECOMP_PATCH void Gfx_FullSync(void) {
+#ifdef EXPANSION_KIT
+    if (gInCourseEditor) {
+        gMasterDisp = func_xk1_8002ED64(gMasterDisp);
+    }
+    gMasterDisp = func_xk1_8002F9DC(gMasterDisp);
+#endif
     gDPFullSync(gMasterDisp++);
     gSPEndDisplayList(gMasterDisp++);
 
