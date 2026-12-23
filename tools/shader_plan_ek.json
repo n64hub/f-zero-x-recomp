@@ -2,10 +2,9 @@
  "page": "FZeroXRecompiled.html",
  "header": [
   "The Expansion Kit's part of src/rt64_shaders.txt, recorded into the list tools/shader_plan.json makes",
-  "(tools/record_shaders.mjs's --add; tools/record_shaders.sh runs both): a page load a section, with the ROM and the",
-  "disk given in the first and Start Expansion Kit pressed in each. None of them is a boot section, so a player of the",
-  "cartridge waits for none of the Kit's; what a Kit's load draws before its section, the title and the main menu, is",
-  "section 0's.",
+  "(tools/record_shaders.sh --kit): a page load a section, with the ROM and the disk given in the first and Start",
+  "Expansion Kit pressed in each. None of them is a boot section, so a player of the cartridge waits for none of the",
+  "Kit's; what a Kit's load draws before its section, the title and the main menu, is section 0's.",
   "\"expansion-kit\" is the menus: course select's bottom cups, machine select and its settings, options, records and the",
   "credits. \"course-editor\" draws a course, saves it, puts it in the Edit Cup, places one of each kind of thing from",
   "the menus and takes the test drive. \"machine-creator\" is two loads: the parts, designs and colours, then the",

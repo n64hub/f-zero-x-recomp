@@ -6,8 +6,9 @@ The game plays in a browser: built with Emscripten on N64Recomp-browser's `front
 built from your ROM like the desktop program, so it is never built in CI and never published with the game in it.
 
 What is the game's own stays here: the `EMSCRIPTEN` branches of `CMakeLists.txt` that make the game a page,
-`tools/build_web.sh`, the prebuilt shader list (`src/rt64_shaders.txt`, recorded by `tools/shader_plan.json`; the
-list's header says how to record it again) and the play plans (`tools/play_plan.json`, `tools/play_plan_extended.json`).
+`tools/build_web.sh`, the prebuilt shader list (`src/rt64_shaders.txt`, recorded by `tools/shader_plan.json` and, for
+the Expansion Kit, `tools/shader_plan_ek.json`; the list's header says how to record it again) and the play plans
+(`tools/play_plan*.json`).
 The rest is N64Recomp-browser's: `docs/porting.md` (WebGPU and the shaders, prebuilt shader lists, Emscripten),
 `docs/playing.md` (playing and measuring a page), `docs/forks.md` and `docs/findings.md`.
 
@@ -32,6 +33,18 @@ says each step. Two things differ from the desktop build:
 Serve `build/web` over HTTP from localhost (any static server; the page brings its own `coi_serviceworker.js` for the
 headers threads need) and open `FZeroXRecompiled.html` in Chrome or Firefox with WebGPU, then Load ROM.
 
+## The Expansion Kit
+
+With the 64DD Expansion Kit's disk in English at `roms/fzerox-expansion.us.ndd` as well, the same command builds a page
+that has the Kit too: the launcher then has Load Disk and Start Expansion Kit under the game's own two buttons. The
+disk itself isn't in the page: a player gives it theirs, as they do the ROM, and the Kit wants both. A page built
+without the disk is the cartridge's alone and has neither button.
+
+The page keeps all of it in IndexedDB, in the folder the ROM and the SRAM's save are in: the disk as it was given, never
+written to, and the Kit's saved courses and machines, a copy of the disk's writable area (13.8 MB,
+`docs/architecture.md`, The disk's writable area). So a page loaded again asks for neither file and has every course
+saved before.
+
 ## The plans
 
 A plan reaches a race the way a player does, by the keyboard's defaults (Enter is Start, Space A, WASD the stick):
@@ -46,6 +59,13 @@ and holds are on `gGameFrameCount` (0x800CCFE0), 60 a second, and `gGameMode` (0
 then plays a minute of the game's time on Mute City. `tools/play_plan_extended.json` (about 4 minutes) goes on from
 the pause menu's Quit to the main menu and a minute on Rainbow Road. Play them with N64Recomp-browser's
 `tools/play_page.mjs` (its `docs/playing.md`).
+
+The Kit has two of its own, for a page built with it. `tools/play_plan_ek.json` (about 5 minutes) gives the page the ROM
+and the disk, starts the Kit, draws a course of nine points in the course editor, saves it, puts it in the Edit Cup and
+races it for a minute of the game's time. `tools/play_plan_ek_save.json` saves a course, loads the page again and opens
+the course from the disk's save, giving neither file a second time. The disk is `play_page.mjs`'s `--file`, for the
+plans' `file` step, which N64Recomp-browser's tools have in versions after the one in `lib/`. The Kit's variables are
+the same game's at other addresses: `tools/shader_plan_ek.json`'s header has the ones the plans use.
 
 ## The shader list
 
