@@ -415,6 +415,17 @@ static bool Screen_Walk(Gfx* gfx, Gfx* end, bool change, s32 depth) {
                     count += 2;
                 }
                 break;
+            case RT64_EXTENDED_OPCODE:
+                // A scissor's or an alignment's second command is its corners, not one to act on.
+                switch (w0 & 0xFFFFFF) {
+                    case G_EX_SETSCISSOR_V1:
+                    case G_EX_SETRECTALIGN_V1:
+                    case G_EX_SETVIEWPORTALIGN_V1:
+                        gfx++;
+                        count++;
+                        break;
+                }
+                break;
             default:
                 if ((sScreenOps->other != NULL) && sScreenOps->other(gfx, change)) {
                     found = true;
