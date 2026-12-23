@@ -57,6 +57,10 @@ finding that explains the game's code goes here or beside that code.
   stored ROM, and Start Expansion Kit once it has one; `--boot-kit` starts it with no launcher, and `--disk <path>`
   plays a disk from where it is. With an id of its own the Kit has its own SRAM save, where on a console the two games
   share the cartridge's.
+- **The Expansion Kit's waits.** Three of the Kit's waits only read memory until another thread changes it
+  (`func_80742790` and `func_807424CC` for the audio thread's loading, `func_80767800` for room in the disk thread's
+  queue). The runtime changes threads only when one calls it, so `ek.toml` gives each a yield; without it the Kit
+  stays on a black screen. Its other waits ask the drive, a message queue or the VI, and get by as they are.
 - **The Expansion Kit's drive.** The Kit's program (its leo library, `lib/fzerox` src/leo/lib) asks the drive
   through libleo's calls, and `ek.toml` hooks each at its start to `src/game/leo_dd.cpp`, which answers it at
   once from the disk: the drive's registers, its interrupt and libleo's manager thread aren't there. A hook, not a

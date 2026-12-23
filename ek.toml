@@ -127,6 +127,19 @@ text = "{ void expansion_kit_osDriveRomInit(uint8_t*, recomp_context*); expansio
 func = "ek_func_80768B88"
 text = "{ int expansion_kit_read_drive_rom(uint8_t*, recomp_context*); if (expansion_kit_read_drive_rom(rdram, ctx)) return; }"
 
+# The waits for another thread that only read memory: each lets the other threads run.
+[[patches.hook]]
+func = "ek_func_80742790"
+text = "{ void expansion_kit_wait_audio(uint8_t*, recomp_context*); expansion_kit_wait_audio(rdram, ctx); }"
+
+[[patches.hook]]
+func = "ek_func_807424CC"
+text = "{ void expansion_kit_wait_audio(uint8_t*, recomp_context*); expansion_kit_wait_audio(rdram, ctx); }"
+
+[[patches.hook]]
+func = "ek_func_80767800"
+text = "{ void expansion_kit_wait_disk_queue(uint8_t*, recomp_context*); expansion_kit_wait_disk_queue(rdram, ctx); }"
+
 # LeoFault_CopyFontToRam's choice between that function and osEPiStartDma, by the kind of drive: always that function.
 [[patches.instruction]]
 func = "ek_LeoFault_CopyFontToRam"

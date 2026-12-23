@@ -16,6 +16,8 @@
 // - The Kit's reads through the drive's ROM handle are all of its font (LeoGetKAdr's address of a character's glyph,
 //   src/overlays/expansion_kit/A2E90.c and src/sys/disk/leo_fault_dd.c), and the runtime has no such ROM. Each is
 //   answered with the character drawn by drive_font.cpp.
+// - Three waits of the Kit's only read memory until another of its threads changes it. On a console that thread takes the
+//   CPU from the one that waits; the runtime changes threads only in a call to it, so each wait makes one.
 #include "expansion_kit.h"
 
 #include <algorithm>
@@ -36,6 +38,7 @@
 
 extern "C" void ek_entrypoint(uint8_t* rdram, recomp_context* ctx);
 extern "C" void osDriveRomInit_recomp(uint8_t* rdram, recomp_context* ctx);
+extern "C" void yield_self_1ms(uint8_t* rdram);
 
 namespace {
 
@@ -303,4 +306,18 @@ extern "C" int expansion_kit_read_drive_rom(uint8_t* rdram, recomp_context* ctx)
     osSendMesg(rdram, MEM_W(mb_ret_queue, mb), (OSMesg)0, OS_MESG_NOBLOCK);
     ctx->r2 = 0;
     return 1;
+}
+
+// The start of func_80742790 and func_807424CC, whether the audio thread has loaded its first banks and its music:
+// Game_ThreadEntry calls each until it has.
+extern "C" void expansion_kit_wait_audio(uint8_t* rdram, recomp_context*) {
+    yield_self_1ms(rdram);
+}
+
+// The start of func_80767800, which queues a command for the Kit's disk thread, and first waits for room among the 8.
+extern "C" void expansion_kit_wait_disk_queue(uint8_t* rdram, recomp_context*) {
+    constexpr gpr taken = (gpr)(int32_t)0x80794E28, queued = (gpr)(int32_t)0x80794E2C;
+    while (MEM_W(0, taken) == ((MEM_W(0, queued) + 1) & 7)) {
+        yield_self_1ms(rdram);
+    }
 }
