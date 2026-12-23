@@ -60,7 +60,8 @@ finding that explains the game's code goes here or beside that code.
 - **The Expansion Kit's waits.** Three of the Kit's waits only read memory until another thread changes it
   (`func_80742790` and `func_807424CC` for the audio thread's loading, `func_80767800` for room in the disk thread's
   queue). The runtime changes threads only when one calls it, so `ek.toml` gives each a yield; without it the Kit
-  stays on a black screen. Its other waits ask the drive, a message queue or the VI, and get by as they are.
+  stays on a black screen. It also stops its game thread from another thread and starts it again, which the runtime
+  does as libultra with `ULTRAMODERN_LIBULTRA_THREAD_STOP`. Its other waits ask the drive, a message queue or the VI, and get by as they are.
 - **The Expansion Kit's drive.** The Kit's program (its leo library, `lib/fzerox` src/leo/lib) asks the drive
   through libleo's calls, and `ek.toml` hooks each at its start to `src/game/leo_dd.cpp`, which answers it at
   once from the disk: the drive's registers, its interrupt and libleo's manager thread aren't there. A hook, not a
@@ -82,7 +83,8 @@ finding that explains the game's code goes here or beside that code.
   F3DEX2 plus its two differences, as GLideN64 has them: MOVEMEM's light 1 is an alpha light, and its texture gen
   sets no texture coordinates but each vertex's alpha, from the 256-byte table G_DMA_IO points at, by the normal's
   angle to that light. The machines' paint and shading come from that alpha: without it they draw flat. Audio:
-  aspMain, recompiled by RSPRecomp from `aspMain.us.toml` (its header says how its layout was found). librecomp's
+  aspMain, recompiled by RSPRecomp from `aspMain.us.toml` (its header says how its layout was found); the Expansion
+  Kit has a later one of its own (`aspMain.ek.toml`), which `get_rsp_microcode` knows by its address. librecomp's
   vector unit uses SSE4.1, so `RecompiledFuncs` builds with `-march=nehalem` on x86-64.
 - **Jump tables.** N64Recomp finds all of the game's itself, so `us.toml` lists none by hand.
 - **Saves.** SRAM, 32 KB. `main.cpp` declares `SaveType::Sram`; the runtime keeps it in `saves/fzerox.n64.us.1.0.bin`

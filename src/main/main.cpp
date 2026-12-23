@@ -316,12 +316,22 @@ void reset_audio(uint32_t output_freq) {
     update_audio_converter();
 }
 
-// The audio microcode, recompiled by RSPRecomp from aspMain.us.toml (tools/recompile.sh). Graphics tasks go to RT64.
+// The audio microcode, recompiled by RSPRecomp from aspMain.us.toml (tools/recompile.sh), and the Expansion Kit's own
+// from aspMain.ek.toml, told apart by where its code is. Graphics tasks go to RT64.
 extern RspUcodeFunc aspMain_run;
+#ifdef FZEROX_EXPANSION_KIT
+extern RspUcodeFunc aspMain_ek_run;
+constexpr uint32_t kit_asp_main = 0x00768E60;
+#endif
 
 RspUcodeFunc* get_rsp_microcode(const OSTask* task) {
     switch (task->t.type) {
     case M_AUDTASK:
+#ifdef FZEROX_EXPANSION_KIT
+        if (((uint32_t)task->t.ucode & 0x1FFFFFFF) == kit_asp_main) {
+            return aspMain_ek_run;
+        }
+#endif
         return aspMain_run;
     default:
         fprintf(stderr, "Unknown task: %" PRIu32 "\n", task->t.type);

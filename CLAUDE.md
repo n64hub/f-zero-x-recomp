@@ -11,7 +11,7 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 - `syms/`: the symbols N64Recomp reads, generated (never edited by hand) by `tools/build_decomp.sh` then
   `tools/gen_syms.sh` (`tools/gen_syms.py` says how).
 - `us.toml`: N64Recomp's configuration; `tools/recompile.sh` writes `RecompiledFuncs/` with it, and the audio
-  microcode with `aspMain.us.toml`.
+  microcode with `aspMain.us.toml`. `ek.toml` and `aspMain.ek.toml` are the 64DD Expansion Kit's.
 - `patches/` and `patches.toml`: MIPS C against `lib/fzerox`'s headers, recompiled into PatchesLib. Its `ui_funcs.h`,
   `patch_helpers.h` and `recompui_event_structs.h` are RecompFrontend's, which includes the first from the game's
   `patches/`.

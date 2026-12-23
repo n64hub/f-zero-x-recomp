@@ -102,6 +102,9 @@ fzx_apply_patches()
 set(RT64_INTERPOLATE_CAMERA_EYE ON CACHE BOOL "" FORCE)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
+# The Expansion Kit stops its game thread from another and starts it again (func_80704068, func_807040C8), which the
+# runtime does as libultra only with this; otherwise the start queues a running thread a second time.
+set(ULTRAMODERN_LIBULTRA_THREAD_STOP ON CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS OFF)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime)
 
@@ -114,7 +117,7 @@ endif()
 target_include_directories(rt64 PRIVATE ${CMAKE_BINARY_DIR}/rt64/src)
 
 # RecompiledFuncs: the game's code, from N64Recomp us.toml, and its audio microcode, from RSPRecomp aspMain.us.toml
-# (tools/recompile.sh)
+# (tools/recompile.sh); with the Expansion Kit, the Kit's of both too
 add_library(RecompiledFuncs STATIC)
 
 target_compile_options(RecompiledFuncs PRIVATE
