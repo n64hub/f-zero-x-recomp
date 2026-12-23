@@ -13,7 +13,8 @@
   "The game is steered by its own variables, as in tools/shader_plan.json, at the Kit's addresses: its mode gGameMode",
   "0x8079A4B4 and the next one gQueuedGameMode 0x8079A4B8, the course gCourseIndex 0x800D65C4 (24 the Edit Cup's first,",
   "30 to 41 the DD cups'), the cup gCupType 0x8076C7CC and gCupSelectOption 0x8007B9D4, the frame counter",
-  "gGameFrameCount 0x8076C7A0, player 1's flags 0x802D2F24."
+  "gGameFrameCount 0x8076C7A0, player 1's flags 0x802D2F24. The creator is left by its own EXIT (tab 5 of 0x80136550):",
+  "with the next mode written from it instead, the race loaded after it crashes."
  ],
  "load": [
   [
