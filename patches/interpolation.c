@@ -36,6 +36,10 @@
 // jump, having seen it stand still. So the racers a view leaves out have their matrices loaded too, after the view's
 // machines, each for one vertex no triangle uses (write_unseen), and whether a racer jumped is said here, from how far
 // it moved since the last frame, not left to RT64.
+//
+// The transitions that turn the last screen's picture over in tiles (Transition_TiledDraw) have a camera of their own,
+// and in their first frame RT64 blended it from the camera of the screen before, the whole picture tilted for a frame.
+// Their camera and tiles have ids too, so the first frame has nothing to be blended from and is drawn as it is.
 
 #include "patches.h"
 #include "fzx_camera.h"
@@ -54,6 +58,8 @@ extern s32 D_800DCCFC;
 #define KIND_HIGHLIGHT 3
 #define KIND_CAMERA 4
 #define KIND_BOOSTER 5
+#define KIND_TILE_CAMERA 6
+#define KIND_TILE 7
 
 // A racer's boosters are drawn once for each player's view, so their id has the view too.
 #define FZX_VIEW_ID(kind, view, index) (FZX_ID(kind, index) | ((u32) (view) << 12))
@@ -63,6 +69,7 @@ extern s32 D_800DCCFC;
 
 #define CAMERA_COUNT 4
 #define RACER_COUNT 30
+#define TILE_COUNT 64
 
 #define TAG_LIST_COUNT 512
 #define TAG_LIST_LENGTH 8
@@ -143,18 +150,23 @@ static Camera* camera_by_id(s32 id) {
 }
 
 // As RT64 has an untagged model matrix (TransformGroup's defaults), each component as its checks say, but a racer's
-// not decomposed: its matrix is scaled on each axis from the machine's. Its place is blended unless it jumped.
+// not decomposed: its matrix is scaled on each axis from the machine's. Its place is blended unless it jumped, and a
+// transition's tile's always.
 static Gfx* write_model_group(Gfx* gfx, u32 id) {
+    u32 decompose = G_EX_INTERPOLATE_DECOMPOSE;
     u32 position = G_EX_COMPONENT_AUTO;
 
-    if (id != G_EX_ID_AUTO) {
+    if ((id & ~0xFFu) == FZX_ID(KIND_TILE, 0)) {
+        position = G_EX_COMPONENT_INTERPOLATE;
+    } else if (id != G_EX_ID_AUTO) {
+        decompose = G_EX_INTERPOLATE_SIMPLE;
         position = sRacerMoved[id & 0xFF] ? G_EX_COMPONENT_INTERPOLATE : G_EX_COMPONENT_SKIP;
     }
 
-    gEXMatrixGroup(gfx++, id, (id != G_EX_ID_AUTO) ? G_EX_INTERPOLATE_SIMPLE : G_EX_INTERPOLATE_DECOMPOSE, G_EX_NOPUSH,
-                   G_MTX_MODELVIEW, position, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO,
-                   G_EX_COMPONENT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_AUTO, G_EX_ORDER_AUTO, G_EX_EDIT_NONE,
-                   G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_AUTO);
+    gEXMatrixGroup(gfx++, id, decompose, G_EX_NOPUSH, G_MTX_MODELVIEW, position, G_EX_COMPONENT_AUTO,
+                   G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_SKIP,
+                   G_EX_COMPONENT_AUTO, G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP,
+                   G_EX_COMPONENT_AUTO);
     return gfx;
 }
 
@@ -269,6 +281,13 @@ static Gfx* write_camera(Gfx* gfx, Camera* camera, s32 index) {
     return gfx;
 }
 
+// Whether the list loads a tiled transition's camera here, its projection and then its view: the options menu loads the
+// first of the two alone, and the records some of the tiles' matrices.
+static bool is_tile_camera(Gfx* gfx, Gfx* end) {
+    return (gfx->words.w1 == POOL_ADDRESS(unk_2B248)) && (gfx + 1 < end) &&
+           ((gfx[1].words.w0 >> 24) == (u8) G_MTX) && (gfx[1].words.w1 == POOL_ADDRESS(unk_2B288));
+}
+
 static void tag_list(Gfx* start, Gfx* end) {
     Gfx(*lists)[TAG_LIST_LENGTH] = sTagLists[D_800DCCFC & 1];
     s32 count = 0;
@@ -279,6 +298,7 @@ static void tag_list(Gfx* start, Gfx* end) {
     s32 boosterIndex = 0;
     s32 boosterView = -1;
     bool inBoosters = false;
+    bool inTiles = false;
     u32 seenMachines = 0;
     u32 seenShadows = 0;
     Gfx* gfx;
@@ -367,8 +387,14 @@ static void tag_list(Gfx* start, Gfx* end) {
                 cameraIndex = pool_index(address, POOL_ADDRESS(unk_20208), CAMERA_COUNT);
             }
 
+            // The view of a tiled transition's camera, multiplied into the projection that was just given its id.
+            if (inTiles && (address == POOL_ADDRESS(unk_2B288))) {
+                continue;
+            }
+
+            inTiles = is_tile_camera(gfx, end);
             camera = (cameraIndex >= 0) ? camera_by_id(cameraIndex) : NULL;
-            id = (camera != NULL) ? FZX_ID(KIND_CAMERA, cameraIndex) : 0;
+            id = (camera != NULL) ? FZX_ID(KIND_CAMERA, cameraIndex) : (inTiles ? FZX_ID(KIND_TILE_CAMERA, 0) : 0);
             if ((id == 0) && !projectionTagged) {
                 continue;
             }
@@ -380,6 +406,10 @@ static void tag_list(Gfx* start, Gfx* end) {
                 seenMachines |= 1u << (id & 0xFF);
             } else if ((id & ~0xFFu) == FZX_ID(KIND_SHADOW, 0)) {
                 seenShadows |= 1u << (id & 0xFF);
+            } else if (inTiles) {
+                s32 tile = pool_index(address, POOL_ADDRESS(unk_2B2C8), TILE_COUNT);
+
+                id = (tile >= 0) ? FZX_ID(KIND_TILE, tile) : 0;
             }
 
             if ((id == 0) && !modelTagged) {
