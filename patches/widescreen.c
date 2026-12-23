@@ -18,6 +18,9 @@
 #include "overlays/ovl_i2/transition.h"
 #include "rt64_extended_gbi.h"
 #include "screen.h"
+#ifdef EXPANSION_KIT
+#include "ek/layout.h"
+#endif
 
 extern GfxPool* gGfxPool;
 extern Background sBackgrounds[4];
@@ -219,8 +222,15 @@ static f32 sFrameBufferFill[3];
 static f32 sFrameBufferCentreY[3];
 
 // Whether a screen is drawn in the game's frame: all but the races', which draw to the picture's edges, and a race of
-// three or four players keeps its own. The title is framed too: the attract demo races in the race's modes.
+// three or four players keeps its own. The title is framed too: the attract demo races in the race's modes. The
+// Expansion Kit's own screens, the course editor and the machine creator, are laid out across the picture instead
+// (ek/layout.c).
 static bool Widescreen_IsFramedScreen(s32 mode) {
+#ifdef EXPANSION_KIT
+    if (Layout_IsLaidOut(mode)) {
+        return false;
+    }
+#endif
     switch (mode) {
         case GAMEMODE_GP_RACE:
         case GAMEMODE_PRACTICE:
@@ -357,6 +367,16 @@ RECOMP_PATCH Gfx* func_80069698(Gfx* gfx) {
         gEXSetViewportAlign(gfx++, G_EX_ORIGIN_CENTER, -(SCREEN_WIDTH / 2) * 4, 0);
     }
     start = gfx;
+#ifdef EXPANSION_KIT
+    // @recomp The Kit's own screens laid out across a wide picture. The transition is drawn over all of it.
+    if (drawn && wide && Layout_IsLaidOut(GET_MODE(gGameMode))) {
+        gfx = Layout_Begin(gfx);
+        gfx = sGamemodeDrawFuncs[GET_MODE(gGameMode)](gfx);
+        gfx = Layout_End(start, gfx, GET_MODE(gGameMode));
+        drawn = false;
+        sFrameBufferFill[index] = 0.0f;
+    }
+#endif
     if (drawn) {
         gfx = sGamemodeDrawFuncs[GET_MODE(gGameMode)](gfx);
     }

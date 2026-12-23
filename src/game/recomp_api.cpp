@@ -31,16 +31,42 @@ extern "C" void recomp_rom_read(uint8_t* rdram, recomp_context* ctx) {
                           u32(rom[offset + 3]));
 }
 
-// recomp_get_aspect_ratio(original): the picture's aspect ratio, the window's with Aspect Ratio Expand (never narrower
-// than original), else original (patches/widescreen.c).
-extern "C" void recomp_get_aspect_ratio(uint8_t* rdram, recomp_context* ctx) {
-    float original = _arg<0, float>(rdram, ctx);
+// The picture's aspect ratio, the window's with Aspect Ratio Expand (never narrower than original), else original.
+float fzx_get_aspect_ratio(float original) {
     int width, height;
     recompui::get_window_size(width, height);
     if (ultramodern::renderer::get_graphics_config().ar_option != ultramodern::renderer::AspectRatio::Expand ||
         height <= 0) {
-        _return(ctx, original);
-        return;
+        return original;
     }
-    _return(ctx, std::max(static_cast<float>(width) / height, original));
+    return std::max(static_cast<float>(width) / height, original);
+}
+
+// How many of the game's columns RT64 moves what is placed from the picture's left or right edge out from 4:3's
+// (rt64_extended_gbi.h's origins): with HUD Placement 16:9 as far as a 16:9 picture's edges, with Expand the window's,
+// with Original none.
+int32_t fzx_get_hud_shift() {
+    constexpr float original = 4.0f / 3.0f;
+    float aspect = fzx_get_aspect_ratio(original);
+    switch (ultramodern::renderer::get_graphics_config().hr_option) {
+        case ultramodern::renderer::HUDRatioMode::Original:
+            return 0;
+        case ultramodern::renderer::HUDRatioMode::Clamp16x9:
+            aspect = std::min(aspect, 16.0f / 9.0f);
+            break;
+        default:
+            break;
+    }
+    return static_cast<int32_t>(160.0f * (aspect / original - 1.0f) + 0.5f);
+}
+
+// recomp_get_aspect_ratio(original): the picture's aspect ratio (patches/widescreen.c).
+extern "C" void recomp_get_aspect_ratio(uint8_t* rdram, recomp_context* ctx) {
+    float original = _arg<0, float>(rdram, ctx);
+    _return(ctx, fzx_get_aspect_ratio(original));
+}
+
+// recomp_get_hud_shift(): how far the panels at the picture's sides are moved out (patches/ek/layout.c).
+extern "C" void recomp_get_hud_shift(uint8_t* rdram, recomp_context* ctx) {
+    _return<s32>(ctx, fzx_get_hud_shift());
 }

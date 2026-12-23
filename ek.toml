@@ -327,3 +327,201 @@ text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &c
 func = "ek_Menus_Draw"
 before_vram = 0x80058860
 text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r19, 0); }"
+
+# The course editor and the machine creator laid out across a wide picture (src/game/ek_layout.cpp): the zone each of
+# their panels is placed from, 0 the middle, 1 the left edge, 2 the right, 3 the creator's grid of parts.
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawIcons"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawCourseTitle"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawGeneralInfo"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawControlPointCountVenueId"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawControlPointInfo"
+text = "{ void fzx_ek_zone_control_point(uint8_t*, gpr); fzx_ek_zone_control_point(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMoveInfo"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_func_xk2_800EDF90"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMenu"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMenu"
+before_vram = 0x800E8A30
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r2, 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawBGMTooltip"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawCameraOnlyInstructions"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawFileSelectRegisterMenu"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawCursor"
+text = "{ void fzx_ek_zone_cursor(uint8_t*, gpr*); fzx_ek_zone_cursor(rdram, &ctx->r4); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawCopyToDifferentDisk"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_EKWidget_DrawWidgets"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_EKFileMenu_DrawYesNoOption"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+# The editor's cursor against the panels moved out.
+
+[[patches.hook]]
+func = "ek_CourseEdit_CheckForExit"
+before_vram = 0x800DE9C0
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r2, -1); }"
+
+[[patches.hook]]
+func = "ek_func_xk2_800DF2EC"
+before_vram = 0x800DF314
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r14, -1); }"
+
+[[patches.hook]]
+func = "ek_func_xk2_800DC018"
+before_vram = 0x800DC04C
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r3, -1); }"
+
+[[patches.hook]]
+func = "ek_func_xk2_800DC018"
+before_vram = 0x800DC074
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r3, 1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateHighlightedIconIndex"
+before_vram = 0x800E9B18
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r3, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateHighlightedIconIndex"
+before_vram = 0x800E9B80
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r3, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateHighlightedIconIndex"
+before_vram = 0x800E9C18
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r14, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateEditMode"
+before_vram = 0x800D9208
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r2, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMenu"
+before_vram = 0x800E8A70
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r4, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMenu"
+before_vram = 0x800E8C60
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r4, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateEditMode"
+before_vram = 0x800D8FF4
+text = "{ void fzx_ek_menu_x(gpr*); fzx_ek_menu_x(&ctx->r8); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateEditMode"
+before_vram = 0x800D92EC
+text = "{ void fzx_ek_menu_x(gpr*); fzx_ek_menu_x(&ctx->r24); }"
+
+[[patches.hook]]
+func = "ek_func_xk2_800DEA20"
+before_vram = 0x800DEAE4
+text = "{ void fzx_ek_menu_step_x(gpr*); fzx_ek_menu_step_x(&ctx->r10); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMoveXYZInfo"
+before_vram = 0x800E39DC
+text = "{ void fzx_ek_box_left(uint8_t*, gpr*, gpr); fzx_ek_box_left(rdram, &ctx->r31, ADD32(ctx->r29, 0xDC)); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawCenterWidthInfo"
+before_vram = 0x800E3F00
+text = "{ void fzx_ek_box_left(uint8_t*, gpr*, gpr); fzx_ek_box_left(rdram, &ctx->r12, ADD32(ctx->r29, 0xD4)); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawBankAngleInfo"
+before_vram = 0x800E43D4
+text = "{ void fzx_ek_box_left(uint8_t*, gpr*, gpr); fzx_ek_box_left(rdram, &ctx->r12, ADD32(ctx->r29, 0xD4)); }"
+
+# The machine creator's panels. DrawGeneral keeps its display list pointer on its stack.
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawColorGradientRectangle"
+text = "{ void fzx_ek_zone_gradient(uint8_t*, gpr*, gpr); fzx_ek_zone_gradient(rdram, &ctx->r4, ctx->r5); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawStatsSummary"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawColorGradientTextureBlockI8"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawMachine"
+text = "{ void fzx_ek_zone_machine(uint8_t*, gpr*); fzx_ek_zone_machine(rdram, &ctx->r4); }"
+
+[[patches.hook]]
+func = "ek_BorderedBox_Draw"
+text = "{ void fzx_ek_zone_box(uint8_t*, gpr*); fzx_ek_zone_box(rdram, &ctx->r4); }"
+
+[[patches.hook]]
+func = "ek_ExpansionKit_NameEntryDraw"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_EKFileMenu_DrawSelectFileText"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_EKFileMenu_DrawFileSelectedConfirmText"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawDeleteFileConfirmation"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawGeneral"
+before_vram = 0x80132018
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ADD32(ctx->r29, 0xE8), 0); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawGeneral"
+before_vram = 0x8013264C
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ADD32(ctx->r29, 0xE8), 2); }"

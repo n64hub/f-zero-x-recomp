@@ -30,6 +30,9 @@
 // segment table (gSegments, and any segment the commands set) says where a segmented one is. The copies, the
 // rectangles' lists and the viewports are this file's, in an arena a frame, used in turn: the renderer may read a
 // list a frame or two after the game sends it.
+//
+// The walk is its own (Screen_WalkFrame), told what to do with each kind of command: the Expansion Kit's own screens
+// are laid out across a wide picture with it (ek/layout.c).
 
 #include "patches.h"
 #include "fzx_game.h"
@@ -60,6 +63,7 @@ static s32 sScreenArena = 0;
 static s32 sScreenArenaUsed = 0;
 static u32 sScreenSegments[16];
 static u32 sScreenCycleType = G_CYC_1CYCLE;
+static const ScreenOps* sScreenOps;
 static f32 sScreenFill = 1.0f;
 static f32 sScreenCentreY = SCREEN_CENTRE_Y;
 
@@ -94,7 +98,7 @@ f32 Screen_GetFill(s32 mode, f32* centreY) {
     return SCREEN_WIDTH / SCREEN_FRAME_WIDTH;
 }
 
-static Gfx* Screen_Alloc(s32 count) {
+Gfx* Screen_Alloc(s32 count) {
     Gfx* gfx;
 
     if (sScreenArenaUsed + count > SCREEN_ARENA_SIZE) {
@@ -106,13 +110,13 @@ static Gfx* Screen_Alloc(s32 count) {
 }
 
 // The list at a segmented address, as the RSP finds it, or NULL past RAM.
-static Gfx* Screen_Resolve(u32 addr) {
+void* Screen_Resolve(u32 addr) {
     u32 phys = (sScreenSegments[(addr >> 24) & 0xF] + (addr & 0xFFFFFF)) & 0x1FFFFFFF;
 
     if ((phys >= 0x01000000) || (phys & 7)) {
         return NULL;
     }
-    return (Gfx*) (phys | 0x80000000);
+    return (void*) (phys | 0x80000000);
 }
 
 static f32 Screen_ScaleX(f32 x) {
@@ -123,7 +127,7 @@ static f32 Screen_ScaleY(f32 y) {
     return SCREEN_CENTRE_Y + (y - sScreenCentreY) * sScreenFill;
 }
 
-static s32 Screen_Round(f32 v) {
+s32 Screen_Round(f32 v) {
     return (v >= 0.0f) ? (s32) (v + 0.5f) : -(s32) (0.5f - v);
 }
 
@@ -136,12 +140,6 @@ static s32 Screen_Edge(f32 v, f32 limit) {
     i = (s32) v;
     return (i < v) ? (i + 1) : i;
 }
-
-// The rectangle's corners in quarter pixels, from a texture or fill rectangle's command and its second word.
-#define RECT_ULX(w1) ((((w1) >> 12) & 0xFFF) / 4.0f)
-#define RECT_ULY(w1) (((w1) & 0xFFF) / 4.0f)
-#define RECT_LRX(w0) ((((w0) >> 12) & 0xFFF) / 4.0f)
-#define RECT_LRY(w0) (((w0) & 0xFFF) / 4.0f)
 
 // The rectangle's corners scaled and clipped to the 4:3 frame, false if nothing of it is left. A rectangle's texture
 // starts at the first whole pixel it covers, so one starting between two would draw its rows up to a line off: each
@@ -283,7 +281,7 @@ static void Screen_ScaleScissor(Gfx* gfx) {
 // The viewport the G_MOVEMEM loads, copied, scaled about the screen's middle, and loaded from the copy. A viewport is
 // four shorts of scale and four of translation, in quarter pixels.
 static void Screen_ScaleViewport(Gfx* gfx) {
-    Vp* vp = (Vp*) Screen_Resolve(gfx->words.w1);
+    Vp* vp = Screen_Resolve(gfx->words.w1);
     Vp* copy;
 
     if (vp == NULL) {
@@ -326,8 +324,8 @@ static Gfx* Screen_Copy(Gfx* list) {
     return copy;
 }
 
-// The commands from gfx to end, or to the list's end with end NULL, scaled, or with change false only read: the
-// cycle type and the segments followed as the RSP would. Whether there is anything to scale in them.
+// The commands from gfx to end, or to the list's end with end NULL, changed by sScreenOps, or with change false only
+// read: the cycle type and the segments followed as the RSP would. Whether there is anything to change in them.
 static bool Screen_Walk(Gfx* gfx, Gfx* end, bool change, s32 depth) {
     bool found = false;
     s32 count;
@@ -345,6 +343,7 @@ static bool Screen_Walk(Gfx* gfx, Gfx* end, bool change, s32 depth) {
                 Gfx* list = Screen_Resolve(w1);
                 u32 segments[16];
                 u32 cycleType = sScreenCycleType;
+                s32 state = (sScreenOps->state != NULL) ? *sScreenOps->state : 0;
                 Gfx* copy;
                 s32 i;
 
@@ -360,6 +359,9 @@ static bool Screen_Walk(Gfx* gfx, Gfx* end, bool change, s32 depth) {
                                 sScreenSegments[i] = segments[i];
                             }
                             sScreenCycleType = cycleType;
+                            if (sScreenOps->state != NULL) {
+                                *sScreenOps->state = state;
+                            }
                             Screen_Walk(copy, NULL, true, depth + 1);
                             gfx->words.w1 = (u32) copy;
                         }
@@ -386,31 +388,36 @@ static bool Screen_Walk(Gfx* gfx, Gfx* end, bool change, s32 depth) {
             case G_SETSCISSOR:
                 found = true;
                 if (change) {
-                    Screen_ScaleScissor(gfx);
+                    sScreenOps->scissor(gfx);
                 }
                 break;
             case G_MOVEMEM:
                 if (w0 == SCREEN_MOVEMEM_VIEWPORT) {
                     found = true;
                     if (change) {
-                        Screen_ScaleViewport(gfx);
+                        sScreenOps->viewport(gfx);
                     }
                 }
                 break;
             case G_FILLRECT:
                 found = true;
                 if (change) {
-                    Screen_ReplaceFill(gfx, inclusive);
+                    sScreenOps->fillRect(gfx, inclusive);
                 }
                 break;
             case G_TEXRECT:
                 if (((gfx[1].words.w0 >> 24) == G_RDPHALF_1) && ((gfx[2].words.w0 >> 24) == G_RDPHALF_2)) {
                     found = true;
                     if (change) {
-                        Screen_ReplaceRect(gfx, inclusive);
+                        sScreenOps->texRect(gfx, inclusive);
                     }
                     gfx += 2;
                     count += 2;
+                }
+                break;
+            default:
+                if ((sScreenOps->other != NULL) && sScreenOps->other(gfx, change)) {
+                    found = true;
                 }
                 break;
         }
@@ -418,16 +425,25 @@ static bool Screen_Walk(Gfx* gfx, Gfx* end, bool change, s32 depth) {
     return found;
 }
 
-void Screen_Fill(Gfx* start, Gfx* end, f32 fill, f32 centreY) {
+void Screen_WalkFrame(Gfx* start, Gfx* end, const ScreenOps* ops) {
     s32 i;
 
     sScreenArena = (sScreenArena + 1) % SCREEN_ARENA_COUNT;
     sScreenArenaUsed = 0;
-    sScreenFill = fill;
-    sScreenCentreY = centreY;
+    sScreenOps = ops;
     sScreenCycleType = G_CYC_1CYCLE;
     for (i = 0; i < 16; i++) {
         sScreenSegments[i] = gSegments[i] & 0xFFFFFF;
     }
     Screen_Walk(start, end, true, 0);
+}
+
+static const ScreenOps sScreenScaleOps = {
+    Screen_ScaleScissor, Screen_ScaleViewport, Screen_ReplaceFill, Screen_ReplaceRect, NULL, NULL,
+};
+
+void Screen_Fill(Gfx* start, Gfx* end, f32 fill, f32 centreY) {
+    sScreenFill = fill;
+    sScreenCentreY = centreY;
+    Screen_WalkFrame(start, end, &sScreenScaleOps);
 }
