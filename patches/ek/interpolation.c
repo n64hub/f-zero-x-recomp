@@ -14,5 +14,10 @@
 #define gRacers ek_gRacers
 #define sLastRacer ek_sLastRacer
 #define gCameras ek_gCameras
+#define D_800CE748 ek_D_800CE748
+#define D_800CE74C ek_D_800CE74C
+#define D_800CE750 ek_D_800CE750
+#define Matrix_ScaleFrom3DMatrix ek_Matrix_ScaleFrom3DMatrix
+#define Matrix_SetLockedLookAtFromVectors ek_Matrix_SetLockedLookAtFromVectors
 
 #include "../interpolation.c"

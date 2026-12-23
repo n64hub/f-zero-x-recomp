@@ -111,7 +111,8 @@ finding that explains the game's code goes here or beside that code.
   48 kHz).
 - **Interpolation.** `patches/interpolation.c` rewrites each frame's finished list (Gfx_FullSync) for RT64: a camera's
   combined projection and view becomes the two, from the camera, since its off-centre frustum defeats RT64's split, and
-  the racers' matrices and boosters get ids by racer. Its header says how. RT64 blends a camera's eye on the line
+  the racers' matrices and boosters get ids by racer. The racers a view leaves out have their matrices loaded too, so
+  one that comes into view has a frame before to be blended from. Its header says how. RT64 blends a camera's eye on the line
   between its two places (`RT64_INTERPOLATE_CAMERA_EYE`, on in `CMakeLists.txt` for the desktop build as the page has
   it): F-Zero X's cameras are far from the origin and turn fast, and blending the view's translation swung the
   machine in front of the camera in the frames between.
