@@ -19,7 +19,7 @@
 extern Gfx ek_D_8076CAF8[];     // Clears the frame's depth: TextureUtils_LoadFramebufferTexture's,
 extern Gfx ek_D_8076CE28[];     // and the two a screen starts with (src/game/194E0.c).
 extern Gfx ek_D_8076CF10[];
-extern Gfx ek_D_xk3_801373B0[]; // Machine create's.
+extern Gfx ek_D_xk3_80137460[]; // Machine create's.
 
 static u16 __attribute__((aligned(64))) sDepthBuffer[SCREEN_HEIGHT][SCREEN_WIDTH];
 
@@ -41,6 +41,6 @@ void DepthBuffer_Move(Gfx* start, Gfx* end) {
     DepthBuffer_MoveIn(ek_D_8076CAF8, ek_D_8076CAF8 + 9);
     DepthBuffer_MoveIn(ek_D_8076CE28, ek_D_8076CE28 + 26);
     DepthBuffer_MoveIn(ek_D_8076CF10, ek_D_8076CF10 + 26);
-    DepthBuffer_MoveIn(ek_D_xk3_801373B0, ek_D_xk3_801373B0 + 5);
+    DepthBuffer_MoveIn(ek_D_xk3_80137460, ek_D_xk3_80137460 + 9);
     DepthBuffer_MoveIn(start, end);
 }
