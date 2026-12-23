@@ -1,0 +1,67 @@
+# The save run of the Expansion Kit's save check (N64Recomp-browser's tools/frame_dump.mjs --saves, with
+# tools/ek_load_plan.txt; docs/architecture.md, Saves), the program started with --boot-kit and --disk <the .ndd>:
+# from the title to the main menu (gGameMode, 0x8079A4B4, 7), down to COURSE EDIT and into it (13), nine points set by
+# putting the cursor (gCourseEditCursorXPos and YPos, 0x800F6824 and 0x800F6828) where each goes and pressing A, then
+# File, Save, a new file (gCourseEditContext's state, 0x800D6CA8: 3 in the file menu, 2 in the name's keyboard), the
+# name ABC, and END. The disk's writable area reaches saves/fzerox.n64dd.us.disk.bin up to five seconds after the
+# first write, so the plan stays that long before it stops.
+20.50 until 0x8079A4B4 0x1F 7 60 Enter 150 2
+23.50 key S 150
+24.50 shot menu_edit
+25.00 key Space 150
+25.50 until 0x8079A4B4 0x1F 13 40
+31.50 shot editor
+31.80 poke 0x800F6824 110
+31.85 poke 0x800F6828 165
+32.25 key Space 120
+32.65 shot point0
+32.95 poke 0x800F6824 75
+33.00 poke 0x800F6828 130
+33.40 key Space 120
+33.70 poke 0x800F6824 80
+33.75 poke 0x800F6828 90
+34.15 key Space 120
+34.45 poke 0x800F6824 120
+34.50 poke 0x800F6828 75
+34.90 key Space 120
+35.20 poke 0x800F6824 165
+35.25 poke 0x800F6828 85
+35.65 key Space 120
+36.05 shot point4
+36.35 poke 0x800F6824 205
+36.40 poke 0x800F6828 75
+36.80 key Space 120
+37.10 poke 0x800F6824 225
+37.15 poke 0x800F6828 110
+37.55 key Space 120
+37.85 poke 0x800F6824 200
+37.90 poke 0x800F6828 140
+38.30 key Space 120
+38.60 poke 0x800F6824 160
+38.65 poke 0x800F6828 145
+39.05 key Space 120
+40.05 shot points
+40.35 poke 0x800F6824 192
+40.40 poke 0x800F6828 28
+40.90 key Space 120
+41.90 shot file_menu
+42.40 key S 120
+43.20 shot file_save
+43.40 key Space 120
+43.90 until 0x800D6CA8 0xFF 3 25
+45.40 shot file_list
+45.90 key Space 120
+46.40 until 0x800D6CA8 0xFF 2 15
+47.90 shot name_entry
+48.50 key Space 100
+49.10 key D 100
+49.70 key Space 100
+50.30 key D 100
+50.90 key Space 100
+51.70 shot name_typed
+52.10 key Enter 120
+52.70 key Space 120
+53.70 shot saving
+54.20 saves changed 25
+57.20 shot saved
+57.90 end

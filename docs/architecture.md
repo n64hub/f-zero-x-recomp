@@ -70,6 +70,12 @@ finding that explains the game's code goes here or beside that code.
   LBAs are the drive's less 24, its system area: copies of the disk type at LBAs 0, 1, 8 and 9, the disk's ID
   ("EFZE") at 14. The Kit reads only from the disk whose ID is in `leoBootID` (0x800001A0), which the cartridge sets
   before it boots the disk (`ovl_i11`), so the Kit's start sets it too (`leo_dd::set_boot_id`).
+- **The Expansion Kit's disk messages aren't shown.** The Kit writes its messages about the disk (no disk, a wrong
+  one, a damaged file system, a read that failed: `func_8070F8A4`) into the framebuffer with the CPU, with no display
+  list. RT64 presents here as a frame is drawn (`PresentEarly`, `main.cpp`) and leaves the VI's updates alone, so the
+  screen stays as it was, black at the start, while the Kit waits for A or for good. A disk file whose writable area is
+  whole gives no such message; a black screen as the Kit starts is one of them, so ask what `mfs` returned
+  (`gMfsError`, 0x80794CD4).
 - **The disk's writable area.** The disk type sets where the disk's "RAM" LBAs start, to its end (`LEORAM_START_LBA`,
   `LEORAM_BYTE`). The Kit's blocks end with its audio, from LBA 1028, at LBA 3011, 3188 or 3359 for types 3, 4 and
   5, below each one's writable area, so a disk of the Kit's is one of those (types 0-2 would put the audio in it).
@@ -94,6 +100,8 @@ finding that explains the game's code goes here or beside that code.
   build's save check (N64Recomp-browser's `tools/frame_dump.mjs --saves`) plays `tools/save_plan.txt`, which sets
   Sound Mode to Mono in the options (the options menu saves as an option changes), then `tools/load_plan.txt` after a
   restart with `saves/` behind symlinks, which reads +1 back at the title and saves w/o.
+  The Expansion Kit's (`--args "--boot-kit --disk <path>"`) draws and saves a course with `tools/ek_save_plan.txt` and
+  loads it with `tools/ek_load_plan.txt`.
 - **Input.** RecompFrontend's default bindings, nothing of the game's own. Keyboard: WASD the stick, Space A, Left
   Shift B, Q Z, R R, E L, Enter Start, the arrows the C buttons. A test that posts `WM_KEYDOWN`/`WM_KEYUP` to the
   window can't hold Left Shift (SDL2 on Windows releases it at every pump when `GetKeyState` says it is up), so it
