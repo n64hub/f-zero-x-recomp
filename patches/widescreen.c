@@ -123,8 +123,9 @@ RECOMP_PATCH void Background_Update(void) {
 // too, and RT64 keeps it as far in from the window's. Every one of a race's views is set here, its sky's and course's
 // (Background_Draw) and its racers' (Race_Draw). The one-player view's viewport is the whole 320x240; the top half's
 // starts 4 lines down, so its scissor does too, and the line between the halves stays. The game clears the depth only
-// inside its own scissor, and what the race draws beside it showed nothing wrong at 4K in Chrome; a second clear over
-// the whole picture cost a quarter of the presents there and set off a crash in RT64's render to RAM on the web.
+// inside its own scissor, so beside it an old frame's can cut a building by the track off; a second clear over the
+// whole picture cost a quarter of the presents at 4K in Chrome and set off a crash in RT64's render to RAM on the web.
+// The Kit's one clear covers the whole picture instead (ek/depth_buffer.c).
 // Records and the GP's ending (their screens are the game's 12, 8, 308, 232 frame, which func_80069698 below scales)
 // and three or four players' quarters stay as the game has them, and so does a 4:3 picture.
 extern s32 gGameMode;
