@@ -1,5 +1,6 @@
 // F-Zero X: Recompiled on RecompFrontend: its launcher (Load ROM, Start Game), settings menus, input and RT64
-// render context. The natives the patches call are recomp_api.cpp, the settings config.cpp.
+// render context. The natives the patches call are recomp_api.cpp, the settings config.cpp. In a build with the 64DD
+// Expansion Kit the launcher has Load Disk beside them, which then starts it (expansion_kit.cpp).
 
 #include <cstdio>
 #include "crash_report.h"
@@ -46,6 +47,10 @@
 #include "recompinput/profiles.h"
 
 #include "fzerox.h"
+#ifdef FZEROX_EXPANSION_KIT
+#include "expansion_kit.h"
+#include "leo_dd.h"
+#endif
 #include "librecomp/game.hpp"
 #include "librecomp/mods.hpp"
 #include "librecomp/helpers.hpp"
@@ -385,6 +390,10 @@ static std::string game_thread_name(const OSThread* t) {
             name += "GAME";
             break;
 
+        case 6:
+            name += "DISK"; // the Expansion Kit's (src/sys/disk/75000.c)
+            break;
+
         case 7:
             name += "RESET";
             break;
@@ -398,28 +407,107 @@ static std::string game_thread_name(const OSThread* t) {
 }
 
 // --boot (development): start the game on the launcher's first frame, as its Start Game option does, so a run
-// needs nobody at the window. Needs the ROM already stored.
+// needs nobody at the window. Needs the ROM already stored. --boot-kit does it for the Expansion Kit, with the disk
+// already stored or given by --disk <path>, which is then played from where it is; it wins over --boot.
 static bool autoboot = false;
+
+static void start_game(const std::u8string& game_id, const std::string& mod_game_id) {
+    recompui::update_game_mod_id(mod_game_id);
+    recomp::start_game(game_id, "");
+    recompui::hide_all_contexts();
+}
+
+#ifdef FZEROX_EXPANSION_KIT
+static bool autoboot_kit = false;
+
+// False with why in error.
+static bool start_kit(std::string* error) {
+    if (!expansion_kit::prepare(supported_games[0], error)) {
+        return false;
+    }
+    start_game(expansion_kit::game_id, expansion_kit::mod_game_id);
+    return true;
+}
+
+// Load Disk, until the disk is stored; then it starts the Kit.
+static void add_kit_option(recompui::GameOptionsMenu* menu) {
+    constexpr char load_title[] = "Load Disk";
+    constexpr char start_title[] = "Start Expansion Kit";
+    static bool disk_stored;
+    std::string ignored;
+    disk_stored = expansion_kit::check_disk(expansion_kit::disk_path(), &ignored);
+
+    recompui::GameOption* option = menu->add_option(disk_stored ? start_title : load_title, nullptr);
+    option->set_callback([option]() {
+        std::string error;
+        if (disk_stored) {
+            if (!start_kit(&error)) {
+                recompui::message_box(error.c_str());
+            }
+            return;
+        }
+        recompui::file::open_file_dialog([option](bool success, const std::filesystem::path& path) {
+            if (!success) {
+                return;
+            }
+            std::string error;
+            if (!expansion_kit::store_disk(path, &error)) {
+                recompui::message_box(error.c_str());
+                return;
+            }
+            disk_stored = true;
+            recompui::ContextId ui_context = recompui::get_launcher_context_id();
+            bool opened = ui_context.open_if_not_already();
+            option->set_title(start_title);
+            if (opened) {
+                ui_context.close();
+            }
+        });
+    });
+}
+#endif
 
 void on_launcher_update(recompui::LauncherMenu*) {
     static bool done = false;
-    if (!autoboot || done) {
+    if (done) {
         return;
     }
     done = true;
-    std::u8string game_id = supported_games[0].game_id;
+#ifdef FZEROX_EXPANSION_KIT
+    if (autoboot_kit) {
+        std::string error;
+        if (!start_kit(&error)) {
+            fprintf(stderr, "--boot-kit: %s Staying in the launcher.\n", error.c_str());
+        }
+        return;
+    }
+#endif
+    if (!autoboot) {
+        return;
+    }
+    const recomp::GameEntry& game = supported_games[0];
+    std::u8string game_id = game.game_id;
     if (!recomp::is_rom_valid(game_id)) {
         fprintf(stderr, "--boot: no valid stored ROM, staying in the launcher\n");
         return;
     }
-    recomp::start_game(game_id, "");
-    recompui::hide_all_contexts();
+    start_game(game_id, game.mod_game_id);
 }
 
 void on_launcher_init(recompui::LauncherMenu* menu) {
     const recomp::GameEntry& game = supported_games[0];
     auto game_options_menu = menu->init_game_options_menu(game.game_id, game.mod_game_id, game.display_name, game.thumbnail_bytes);
+#ifdef FZEROX_EXPANSION_KIT
+    // The default options, with the Kit's after the game's.
+    game_options_menu->add_start_game_or_load_rom_option();
+    add_kit_option(game_options_menu);
+    game_options_menu->add_setup_controls_option();
+    game_options_menu->add_settings_option();
+    game_options_menu->add_mods_option();
+    game_options_menu->add_exit_option();
+#else
     game_options_menu->add_default_options();
+#endif
 }
 
 void enable_texture_pack(recomp::mods::ModContext& context, const recomp::mods::ModHandle& mod) {
@@ -442,6 +530,16 @@ int main(int argc, char** argv) {
         else if (strcmp(argv[i], "--window") == 0 && i + 1 < argc) {
             sscanf(argv[++i], "%dx%d", &window_width, &window_height);
         }
+#ifdef FZEROX_EXPANSION_KIT
+        else if (strcmp(argv[i], "--boot-kit") == 0) {
+            autoboot_kit = true;
+        }
+        else if (strcmp(argv[i], "--disk") == 0 && i + 1 < argc) {
+            // Absolute, as the working directory may be changed below.
+            std::error_code ec;
+            expansion_kit::use_disk(std::filesystem::absolute(argv[++i], ec));
+        }
+#endif
     }
 
     recomp::Version project_version{};
@@ -510,6 +608,9 @@ int main(int argc, char** argv) {
     for (const auto& game : supported_games) {
         recomp::register_game(game);
     }
+#ifdef FZEROX_EXPANSION_KIT
+    recomp::register_game(expansion_kit::game_entry(supported_games[0]));
+#endif
 
     recompui::register_ui_exports();
 
@@ -598,6 +699,10 @@ int main(int argc, char** argv) {
     cfg.error_handling_callbacks = error_handling_callbacks;
     cfg.threads_callbacks = { .get_game_thread_name = game_thread_name };
     recomp::start(cfg);
+
+#ifdef FZEROX_EXPANSION_KIT
+    leo_dd::eject(); // which saves what the Kit has written to its disk since its last save
+#endif
 
 #ifndef __EMSCRIPTEN__
     NFD_Quit();

@@ -84,7 +84,7 @@ constexpr int32_t warm_start_mark = 0x20DE1529; // ovl_i11's, that it has run si
 
 // The disk's code and what follows it, ead_demo's end, are the same on every copy; its writable area isn't.
 constexpr uint32_t code_lbas = 684 - main_block.lba;
-constexpr uint64_t code_hash = 0;
+constexpr uint64_t code_hash = 0x0877914af13f0795ULL;
 constexpr char disk_id[] = "EFZE", japanese_disk_id[] = "EFZJ";
 
 // The disk's table from a character to its glyph in the drive's font, and the columns to leave out each side of it (the
