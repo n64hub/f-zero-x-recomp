@@ -10,6 +10,8 @@
 //
 // With three or four players each view is a quarter of the screen, whose sides aren't the picture's, so there every
 // part is placed as the game has it.
+//
+// The Expansion Kit's functions are hooked to the fzx_ek_ ones (ek.toml), which read the Kit's own number of players.
 
 #include "recomp.h"
 
@@ -20,15 +22,14 @@ namespace {
     constexpr uint32_t origin_right = 0x400;                              // G_EX_ORIGIN_RIGHT
     constexpr uint32_t origin_none = 0x800;                               // G_EX_ORIGIN_NONE
     constexpr gpr num_players = (gpr)(int32_t)0x800CD000;                 // gNumPlayers
+    constexpr gpr ek_num_players = (gpr)(int32_t)0x8076C7C8;              // ek_gNumPlayers
     constexpr int32_t screen_width = 320;
 
     // Menus_Draw's scissor for the HUD: 12, 16, 308, 224 with one player, 12, 8, 308, 232 with two.
     constexpr int32_t scissor_side = 12;
 }
 
-// *gfx is Hud_DrawHud's display list pointer, moved past the command.
-extern "C" void fzx_hud_scissor(uint8_t* rdram, gpr* gfx) {
-    int32_t players = MEM_W(0, num_players);
+static void hud_scissor(uint8_t* rdram, gpr* gfx, int32_t players) {
     if (players > 2) {
         return;
     }
@@ -44,12 +45,10 @@ extern "C" void fzx_hud_scissor(uint8_t* rdram, gpr* gfx) {
     *gfx = (gpr)(int32_t)((uint32_t)*gfx + 16);
 }
 
-// side: 0 as the game places it, 1 from the left edge, 2 from the right. *gfx is the display list pointer, moved past
-// the command.
-extern "C" void fzx_hud_align(uint8_t* rdram, gpr* gfx, int side) {
+static void hud_align(uint8_t* rdram, gpr* gfx, int side, int32_t players) {
     uint32_t origin = origin_none;
     int32_t offset = 0;
-    if (MEM_W(0, num_players) <= 2) {
+    if (players <= 2) {
         if (side == 1) {
             origin = origin_left;
         } else if (side == 2) {
@@ -64,4 +63,23 @@ extern "C" void fzx_hud_align(uint8_t* rdram, gpr* gfx, int side) {
     MEM_W(8, *gfx) = (int32_t)offsets;
     MEM_W(12, *gfx) = (int32_t)offsets;
     *gfx = (gpr)(int32_t)((uint32_t)*gfx + 16);
+}
+
+// *gfx is Hud_DrawHud's display list pointer, moved past the command.
+extern "C" void fzx_hud_scissor(uint8_t* rdram, gpr* gfx) {
+    hud_scissor(rdram, gfx, MEM_W(0, num_players));
+}
+
+extern "C" void fzx_ek_hud_scissor(uint8_t* rdram, gpr* gfx) {
+    hud_scissor(rdram, gfx, MEM_W(0, ek_num_players));
+}
+
+// side: 0 as the game places it, 1 from the left edge, 2 from the right. *gfx is the display list pointer, moved past
+// the command.
+extern "C" void fzx_hud_align(uint8_t* rdram, gpr* gfx, int side) {
+    hud_align(rdram, gfx, side, MEM_W(0, num_players));
+}
+
+extern "C" void fzx_ek_hud_align(uint8_t* rdram, gpr* gfx, int side) {
+    hud_align(rdram, gfx, side, MEM_W(0, ek_num_players));
 }
