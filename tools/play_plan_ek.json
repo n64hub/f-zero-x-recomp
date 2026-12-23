@@ -1,0 +1,713 @@
+{
+ "header": [
+  "The Expansion Kit's plan for N64Recomp-browser's tools/play_page.mjs, about 5 minutes: the ROM, the disk (--file,",
+  "given at Load Disk) and Start Expansion Kit, then the main menu's Course Edit. A course of nine points is drawn with",
+  "A, the editor's cursor put at each (0x800F6824, 0x800F6828), saved on the disk as ABC from the File menu and put in",
+  "the Edit Cup from the Entry menu. Then the editor's EXIT, GP Race, the Edit Cup and a minute of the game's time on",
+  "that course, the computer driving player 1's machine as in tools/play_plan.json.",
+  "Each step that changes the disk or the course is checked before the next: the course's points (0x807B6520), the Edit",
+  "Cup's first name (0x800D10F0), and in the race the course (gCourseIndex, 0x800D65C4, 24 the Edit Cup's first) and",
+  "the cup (gCupType, 0x8076C7CC). The game's mode is gGameMode, 0x8079A4B4, and its frame counter gGameFrameCount,",
+  "0x8076C7A0, 60 a second: the Kit is a program of its own, so none of its addresses are the cartridge's.",
+  "tools/play_plan_ek_save.json checks that the disk keeps a course through a reload."
+ ],
+ "page": "FZeroXRecompiled.html",
+ "load": [
+  [
+   "until",
+   "RT64: all [0-9]+ prebuilt shaders built|once the game draws",
+   45000
+  ],
+  [
+   "wait",
+   5000
+  ]
+ ],
+ "setup": [
+  [
+   "rom",
+   "Enter",
+   "Enter",
+   13
+  ],
+  [
+   "wait",
+   3000
+  ],
+  [
+   "file",
+   627,
+   364
+  ],
+  [
+   "wait",
+   3000
+  ]
+ ],
+ "start": [
+  [
+   "click",
+   627,
+   364
+  ],
+  [
+   "wait",
+   15000
+  ],
+  [
+   "shot",
+   "title.png"
+  ],
+  [
+   "pressUntil",
+   "Enter",
+   "Enter",
+   13,
+   150,
+   1500,
+   "(n64r(0x8079A4B4) & 0x1F) == 7",
+   90000
+  ],
+  [
+   "need",
+   "(n64r(0x8079A4B4) & 0x1F) == 7"
+  ],
+  [
+   "wait",
+   2000
+  ],
+  [
+   "shot",
+   "main_menu.png"
+  ]
+ ],
+ "play": [
+  [
+   "pressUntil",
+   "KeyS",
+   "s",
+   83,
+   120,
+   2000,
+   "n64r(0x8076CC50) == 4",
+   15000
+  ],
+  [
+   "wait",
+   500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   150,
+   5000,
+   "(n64r(0x8079A4B4) & 0x1F) == 13",
+   40000
+  ],
+  [
+   "wait",
+   6000
+  ],
+  [
+   "need",
+   "(n64r(0x8079A4B4) & 0x1F) == 13"
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 110); n64w(0x800F6828, 165); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 1",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 75); n64w(0x800F6828, 130); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 2",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 80); n64w(0x800F6828, 90); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 3",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 120); n64w(0x800F6828, 75); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 4",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 165); n64w(0x800F6828, 85); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 5",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 205); n64w(0x800F6828, 75); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 6",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 225); n64w(0x800F6828, 110); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 7",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 200); n64w(0x800F6828, 140); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 8",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 160); n64w(0x800F6828, 145); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 9",
+   15000
+  ],
+  [
+   "need",
+   "n64r(0x807B6520) == 9"
+  ],
+  [
+   "wait",
+   1000
+  ],
+  [
+   "shot",
+   "drawn.png"
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 192); n64w(0x800F6828, 28); true"
+  ],
+  [
+   "wait",
+   500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x800305F8) == 1",
+   15000
+  ],
+  [
+   "wait",
+   1000
+  ],
+  [
+   "hold",
+   "KeyS",
+   "s",
+   83,
+   120
+  ],
+  [
+   "wait",
+   1000
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   5000,
+   "(n64r(0x800D6CA8) & 0xFF) == 3",
+   25000
+  ],
+  [
+   "need",
+   "n64r(0x80030610) == 1"
+  ],
+  [
+   "wait",
+   1500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   5000,
+   "(n64r(0x800D6CA8) & 0xFF) == 2",
+   25000
+  ],
+  [
+   "wait",
+   1500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   100,
+   2000,
+   "n64r(0x80032AC0) == 1",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "KeyD",
+   "d",
+   68,
+   100,
+   2000,
+   "n64r(0x8003A5BC) == 1",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   100,
+   2000,
+   "n64r(0x80032AC0) == 2",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "KeyD",
+   "d",
+   68,
+   100,
+   2000,
+   "n64r(0x8003A5BC) == 2",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   100,
+   2000,
+   "n64r(0x80032AC0) == 3",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "Enter",
+   "Enter",
+   13,
+   120,
+   2000,
+   "n64r(0x8003A5C0) == 4",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   5000,
+   "(n64r(0x800D6CA8) & 0xFF) == 0",
+   25000
+  ],
+  [
+   "wait",
+   8000
+  ],
+  [
+   "need",
+   "(n64r(0x800D6CA8) & 0xFF) == 0"
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 240); n64w(0x800F6828, 28); true"
+  ],
+  [
+   "wait",
+   500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x800305F8) == 1",
+   15000
+  ],
+  [
+   "wait",
+   1000
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   5000,
+   "(n64r(0x800D6CA8) & 0xFF) == 32",
+   25000
+  ],
+  [
+   "wait",
+   1500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   5000,
+   "(n64r(0x800D6CA8) & 0xFF) == 3",
+   25000
+  ],
+  [
+   "wait",
+   2500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   6000,
+   "n64r(0x800D10F0) == 0x41424300",
+   25000
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   8000,
+   "(n64r(0x800D6CA8) & 0xFF) == 0",
+   10000
+  ],
+  [
+   "wait",
+   8000
+  ],
+  [
+   "need",
+   "n64r(0x800D10F0) == 0x41424300"
+  ],
+  [
+   "shot",
+   "entered.png"
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 280); n64w(0x800F6828, 28); true"
+  ],
+  [
+   "wait",
+   500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   8000,
+   "(n64r(0x8079A4B4) & 0x1F) == 7",
+   40000
+  ],
+  [
+   "wait",
+   3000
+  ],
+  [
+   "need",
+   "(n64r(0x8079A4B4) & 0x1F) == 7"
+  ],
+  [
+   "pressUntil",
+   "KeyW",
+   "w",
+   87,
+   120,
+   2000,
+   "n64r(0x8076CC50) == 0",
+   15000
+  ],
+  [
+   "wait",
+   500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   150,
+   5000,
+   "(n64r(0x8079A4B4) & 0x1F) == 10",
+   40000
+  ],
+  [
+   "wait",
+   3000
+  ],
+  [
+   "pressUntil",
+   "KeyS",
+   "s",
+   83,
+   120,
+   2000,
+   "(n64r(0x8007B9D4) >>> 24) >= 10",
+   15000
+  ],
+  [
+   "wait",
+   500
+  ],
+  [
+   "pressUntil",
+   "KeyD",
+   "d",
+   68,
+   120,
+   2000,
+   "(n64r(0x8007B9D4) >>> 24) == 10",
+   15000
+  ],
+  [
+   "wait",
+   2000
+  ],
+  [
+   "need",
+   "(n64r(0x8007B9D4) >>> 24) == 10"
+  ],
+  [
+   "shot",
+   "edit_cup.png"
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   150,
+   2500,
+   "(n64r(0x8079A4B4) & 0x1F) == 8",
+   40000
+  ],
+  [
+   "wait",
+   1500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   150,
+   2500,
+   "(n64r(0x8079A4B4) & 0x1F) == 9",
+   30000
+  ],
+  [
+   "wait",
+   1500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   150,
+   2500,
+   "(n64r(0x8079A4B4) & 0x1F) == 1",
+   30000
+  ],
+  [
+   "clock",
+   "n64r(0x8076C7A0)",
+   60
+  ],
+  [
+   "wait",
+   500
+  ],
+  [
+   "need",
+   "n64w(0x802D2F24, n64r(0x802D2F24) | 0x800000); (n64r(0x802D2F24) & 0x800000) !== 0"
+  ],
+  [
+   "need",
+   "n64r(0x800D65C4) === 24 && n64r(0x8076C7CC) === 5"
+  ],
+  [
+   "wait",
+   10000
+  ],
+  [
+   "shot",
+   "race_10s.png"
+  ],
+  [
+   "wait",
+   20000
+  ],
+  [
+   "shot",
+   "race_30s.png"
+  ],
+  [
+   "wait",
+   30000
+  ],
+  [
+   "shot",
+   "race_60s.png"
+  ],
+  [
+   "clock"
+  ]
+ ]
+}
