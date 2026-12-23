@@ -513,8 +513,11 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
     add_kit_option(game_options_menu);
     game_options_menu->add_setup_controls_option();
     game_options_menu->add_settings_option();
+#ifndef __EMSCRIPTEN__
+    // A page has neither, as in add_default_options.
     game_options_menu->add_mods_option();
     game_options_menu->add_exit_option();
+#endif
 #else
     game_options_menu->add_default_options();
 #endif
