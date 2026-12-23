@@ -3,7 +3,9 @@
   "The Expansion Kit's plan for N64Recomp-browser's tools/play_page.mjs that checks the page keeps what the Kit saves",
   "on its disk: a course of nine points is drawn and saved as tools/play_plan_ek.json does, the page is reloaded, and",
   "the Kit is started again without giving the ROM or the disk. The editor then loads the course from the disk's File",
-  "menu, and the run fails unless it has its nine points (0x807B6520) again."
+  "menu, and the run fails unless it has its nine points (0x807B6520) again.",
+  "The editor's menus and right panels are at the sides of a picture wider than 4:3 (src/game/ek_layout.cpp), so the",
+  "plan's presses are for a window of 16:9 or wider: in a 4:3 one the left's are 53 more, the right's 53 less."
  ],
  "page": "FZeroXRecompiled.html",
  "load": [
@@ -280,7 +282,7 @@
   ],
   [
    "need",
-   "n64w(0x800F6824, 192); n64w(0x800F6828, 28); true"
+   "n64w(0x800F6824, 139); n64w(0x800F6828, 28); true"
   ],
   [
    "wait",
@@ -539,7 +541,7 @@
   ],
   [
    "need",
-   "n64w(0x800F6824, 192); n64w(0x800F6828, 28); true"
+   "n64w(0x800F6824, 139); n64w(0x800F6828, 28); true"
   ],
   [
    "wait",

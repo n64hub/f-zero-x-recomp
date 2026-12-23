@@ -9,6 +9,8 @@
   "Cup's first name (0x800D10F0), and in the race the course (gCourseIndex, 0x800D65C4, 24 the Edit Cup's first) and",
   "the cup (gCupType, 0x8076C7CC). The game's mode is gGameMode, 0x8079A4B4, and its frame counter gGameFrameCount,",
   "0x8076C7A0, 60 a second: the Kit is a program of its own, so none of its addresses are the cartridge's.",
+  "The editor's menus and right panels are at the sides of a picture wider than 4:3 (src/game/ek_layout.cpp), so the",
+  "plan's presses are for a window of 16:9 or wider: in a 4:3 one the left's are 53 more, the right's 53 less.",
   "tools/play_plan_ek_save.json checks that the disk keeps a course through a reload."
  ],
  "page": "FZeroXRecompiled.html",
@@ -290,7 +292,7 @@
   ],
   [
    "need",
-   "n64w(0x800F6824, 192); n64w(0x800F6828, 28); true"
+   "n64w(0x800F6824, 139); n64w(0x800F6828, 28); true"
   ],
   [
    "wait",
@@ -457,7 +459,7 @@
   ],
   [
    "need",
-   "n64w(0x800F6824, 240); n64w(0x800F6828, 28); true"
+   "n64w(0x800F6824, 187); n64w(0x800F6828, 28); true"
   ],
   [
    "wait",
@@ -539,7 +541,7 @@
   ],
   [
    "need",
-   "n64w(0x800F6824, 280); n64w(0x800F6828, 28); true"
+   "n64w(0x800F6824, 333); n64w(0x800F6828, 28); true"
   ],
   [
    "wait",

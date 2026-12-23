@@ -65,7 +65,8 @@ and the disk, starts the Kit, draws a course of nine points in the course editor
 races it for a minute of the game's time. `tools/play_plan_ek_save.json` saves a course, loads the page again and opens
 the course from the disk's save, giving neither file a second time. The disk is `play_page.mjs`'s `--file`, for the
 plans' `file` step, which N64Recomp-browser's tools have in versions after the one in `lib/`. The Kit's variables are
-the same game's at other addresses: `tools/shader_plan_ek.json`'s header has the ones the plans use.
+the same game's at other addresses: `tools/shader_plan_ek.json`'s header has the ones the plans use. They press the
+editor's menus where a window of 16:9 or wider has them, so play them in one.
 
 ## The shader list
 
