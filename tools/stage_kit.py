@@ -55,7 +55,7 @@ def flat_image():
                               "--version", "jp", "--revision", "ek"], cwd=OUT, capture_output=True, text=True)
         if run.returncode != 0:
             sys.exit(f"extract_baserom.py: {(run.stdout + run.stderr)[-2000:]}\n"
-                     "(lib/fzerox/tools/leo64dd_python comes with `git submodule update --init --recursive`)")
+                     "(it needs NumPy, and lib/fzerox/tools/leo64dd_python, from `git submodule update --init --recursive`)")
         (OUT / EXTRACTED_NAME).replace(image)
     data = image.read_bytes()
     if hashlib.sha1(data).hexdigest() != FLAT_IMAGE_SHA1:

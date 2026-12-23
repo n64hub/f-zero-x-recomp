@@ -1,11 +1,13 @@
 # The image tools/release.sh builds the Linux release in: rush-2049-recomp's and perfect-dark-recomp's Linux image,
-# instruction for instruction. Ubuntu 22.04, so the binary needs glibc 2.35 and runs there, on Debian 12 and on anything
-# newer; clang 18 from apt.llvm.org (jammy's own is 14), which also builds patches/ for MIPS with its ld.lld; g++ 12's
-# libstdc++ headers for C++20; CMake 3.31, as the submodules' cmake_minimum_required rejects CMake 4; Ninja, ccache,
-# GTK 3, FreeType and patchelf; SDL2 2.30.3 from source, the version the Windows build ships, as jammy's 2.0.20 lacks
-# SDL_GetWindowSizeInPixels, which plume calls, and which the release carries beside the binary. Xvfb, Mesa's Vulkan
-# drivers (lavapipe, on the CPU) and ImageMagick run and screenshot the program where there is no display.
-# release.sh tags the image with a hash of this file, so a change here makes the next run build a new one.
+# instruction for instruction, then NumPy, which the decomp's reader of the Expansion Kit's disk needs
+# (tools/stage_kit.py); last, so the rest stays the same layers. Ubuntu 22.04, so the binary needs glibc 2.35 and runs
+# there, on Debian 12 and on anything newer; clang 18 from apt.llvm.org (jammy's own is 14), which also builds
+# patches/ for MIPS with its ld.lld; g++ 12's libstdc++ headers for C++20; CMake 3.31, as the submodules'
+# cmake_minimum_required rejects CMake 4; Ninja, ccache, GTK 3, FreeType and patchelf; SDL2 2.30.3 from source, the
+# version the Windows build ships, as jammy's 2.0.20 lacks SDL_GetWindowSizeInPixels, which plume calls, and which the
+# release carries beside the binary. Xvfb, Mesa's Vulkan drivers (lavapipe, on the CPU) and ImageMagick run and
+# screenshot the program where there is no display. release.sh tags the image with a hash of this file, so a change
+# here makes the next run build a new one.
 FROM ubuntu:22.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg git make ninja-build ccache \
@@ -23,3 +25,4 @@ RUN curl -sSfL https://github.com/libsdl-org/SDL/releases/download/release-2.30.
     cmake -S /tmp/SDL2-2.30.3 -B /tmp/sdl -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang \
         -DSDL_STATIC=OFF -DSDL_TEST=OFF > /dev/null && \
     ninja -C /tmp/sdl install > /dev/null && rm -rf /tmp/SDL2-2.30.3 /tmp/sdl && ldconfig
+RUN apt-get update && apt-get install -y --no-install-recommends python3-numpy && rm -rf /var/lib/apt/lists/*
