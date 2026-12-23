@@ -1,22 +1,19 @@
-# The load run of the Expansion Kit's save check, after tools/ek_save_plan.txt, the program started again in the same
-# folder: into the course editor, File, Load, and the second file in the list (the first is the folder of the game's
-# own courses). The course is back only if its nine points are (D_802CB6D0's controlPointCount, 0x807B6520; an empty
-# editor's is 0).
+# The load run of the Expansion Kit's save check, after tools/ek_save_plan.txt (which says what the addresses are and why
+# a press is made until it shows), the program started again in the same folder: into the course editor, File, Load, and
+# the second file in the list (sExpansionKitFileOptionIndex, 0x80032BDC, 1; the first is the folder of the game's own courses).
+# The course is back only if its nine points are (0x807B6520; an empty editor's is 0).
 20.50 until 0x8079A4B4 0x1F 7 60 Enter 150 2
-23.50 key S 150
-25.00 key Space 150
-25.50 until 0x8079A4B4 0x1F 13 40
+23.50 until 0x8076CC50 0xFFFFFFFF 4 15 S 150 2
+25.00 until 0x8079A4B4 0x1F 13 40 Space 150 5
 31.50 shot editor
 32.35 poke 0x800F6824 192
 32.40 poke 0x800F6828 28
-32.90 key Space 120
+32.90 until 0x800305F8 0xFFFFFFFF 1 15 Space 120 2
 33.90 shot file_menu
-34.40 key Space 120
-35.00 until 0x800D6CA8 0xFF 3 25
+34.40 until 0x800D6CA8 0xFF 3 25 Space 120 5
 37.00 shot load_list
-37.60 key S 120
+37.60 until 0x80032BDC 0xFFFFFFFF 1 15 S 120 2
 38.30 shot load_pick
-38.60 key Space 120
-39.00 until 0x807B6520 0xFFFFFFFF 9 20
+38.60 until 0x807B6520 0xFFFFFFFF 9 25 Space 120 5
 42.00 shot loaded
 42.50 end
