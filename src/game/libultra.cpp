@@ -1,7 +1,8 @@
 // libultra functions the game links that N64Recomp leaves out (its ignored_funcs) and the runtime doesn't implement,
 // so each call to one in RecompiledFuncs/ comes here. The 64DD's are reached only from code the runtime never runs
-// with a drive (patches/leo.c), and from a function of the game's that only links libultra in (EA90.c's
-// func_80074F98), but they link.
+// with a drive (patches/leo.c; the Expansion Kit's leo calls that would reach them are hooked, ek.toml), and from a
+// function of the game's that only links libultra in (EA90.c's func_80074F98), but they link. The Expansion Kit
+// (names ek_, when FZEROX_EXPANSION_KIT is on) calls these and the ones at the end, which the USA game doesn't.
 #include <cstdint>
 
 #include "recomp.h"
@@ -53,4 +54,16 @@ extern "C" void osLeoDiskInit_recomp(uint8_t* rdram, recomp_context* ctx) {
 
 extern "C" void osEPiWriteIo_recomp(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = 0;
+}
+
+// The CPU's own Cause and Count registers, which the Kit's func_80074F98 sets to link them in; nothing calls it.
+extern "C" void __osSetCause_recomp(uint8_t* rdram, recomp_context* ctx) {
+}
+
+extern "C" void __osSetCount_recomp(uint8_t* rdram, recomp_context* ctx) {
+}
+
+// Prints nothing in the Kit's own build either (_FINALROM): the Kit's audio says when a disk load is idle or has no
+// address (src/audio/disk/lib/load.c).
+extern "C" void rmonPrintf_recomp(uint8_t* rdram, recomp_context* ctx) {
 }

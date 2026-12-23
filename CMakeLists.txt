@@ -143,6 +143,23 @@ file(GLOB FUNC_C_SOURCES ${CMAKE_SOURCE_DIR}/RecompiledFuncs/*.c)
 file(GLOB FUNC_CXX_SOURCES ${CMAKE_SOURCE_DIR}/RecompiledFuncs/*.cpp)
 target_sources(RecompiledFuncs PRIVATE ${FUNC_C_SOURCES} ${FUNC_CXX_SOURCES})
 
+# The 64DD Expansion Kit, recompiled into the same RecompiledFuncs by tools/recompile.sh when its disk (in
+# English) is in roms/ (its names start with ek_). On by default then; the game's sources see FZEROX_EXPANSION_KIT.
+# Without it the build is the USA game's alone.
+if (EXISTS ${CMAKE_SOURCE_DIR}/roms/fzerox-expansion.us.ndd)
+    set(FZEROX_EXPANSION_KIT_DEFAULT ON)
+else()
+    set(FZEROX_EXPANSION_KIT_DEFAULT OFF)
+endif()
+option(FZEROX_EXPANSION_KIT "Build the 64DD Expansion Kit's recompiled code with the game" ${FZEROX_EXPANSION_KIT_DEFAULT})
+if (FZEROX_EXPANSION_KIT)
+    file(STRINGS ${CMAKE_SOURCE_DIR}/RecompiledFuncs/funcs.h FZEROX_KIT_ENTRY REGEX "ek_entrypoint" LIMIT_COUNT 1)
+    if (NOT FZEROX_KIT_ENTRY)
+        message(FATAL_ERROR "FZEROX_EXPANSION_KIT is on but RecompiledFuncs/ has no Expansion Kit: run tools/recompile.sh "
+            "with roms/fzerox-expansion.us.ndd there")
+    endif()
+endif()
+
 # PatchesLib: the patches (patches/), compiled for MIPS by patches/Makefile and recompiled by N64Recomp patches.toml
 # (the runtime's own N64Recomp, target N64RecompCLI). Needs a clang with a MIPS backend and ld.lld
 # (PATCHES_C_COMPILER, PATCHES_LD). FZX_PATCHES=OFF is for CI only,
@@ -229,6 +246,10 @@ if (FZX_PATCHES)
         OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/RecompiledPatches/recomp_overlays.inl)
 endif()
 
+if (FZEROX_EXPANSION_KIT)
+    target_compile_definitions(FZeroXRecompiled PRIVATE FZEROX_EXPANSION_KIT)
+endif()
+
 target_include_directories(FZeroXRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/include
     ${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime/N64Recomp/include
@@ -248,16 +269,16 @@ target_include_directories(FZeroXRecompiled PRIVATE
 )
 
 # The unit test of the Expansion Kit's disk (tests/leo_dd_test.cpp), which needs nothing of the runtime:
-# cmake --build <build> --target LeoDDTest, then ctest -R leo_dd. With the Kit's disk image and the decomp's flat
-# image of it (lib/fzerox's tools/extract_baserom.py) where the build finds them, it reads the second from the first.
+# cmake --build <build> --target LeoDDTest, then ctest -R leo_dd. With the Kit's disk image in
+# roms/ and the flat image tools/recompile.sh makes of it (tools/stage_kit.py), it reads the second from the first.
 if (NOT EMSCRIPTEN)
     enable_testing()
     add_executable(LeoDDTest EXCLUDE_FROM_ALL
         ${CMAKE_SOURCE_DIR}/tests/leo_dd_test.cpp
         ${CMAKE_SOURCE_DIR}/src/game/leo_dd_disk.cpp
     )
-    set(FZX_KIT_NDD ${CMAKE_SOURCE_DIR}/roms/fzerox-expansion.jp.ndd)
-    set(FZX_KIT_FLAT ${CMAKE_SOURCE_DIR}/lib/fzerox/baserom.jp.ek.z64dd)
+    set(FZX_KIT_NDD ${CMAKE_SOURCE_DIR}/roms/fzerox-expansion.us.ndd)
+    set(FZX_KIT_FLAT ${CMAKE_SOURCE_DIR}/build/ek/fzerox-expansion.us.z64dd)
     add_test(NAME leo_dd COMMAND LeoDDTest ${FZX_KIT_NDD} ${FZX_KIT_FLAT})
 endif()
 

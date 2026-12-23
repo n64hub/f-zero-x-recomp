@@ -3,6 +3,9 @@
 *.n64
 *.v64
 *.rom
+*.ndd
+*.d64
+*.z64dd
 *.bin
 *.elf
 /baserom*

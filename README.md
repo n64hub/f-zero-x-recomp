@@ -52,6 +52,10 @@ You need that ROM at `roms/fzerox.us.z64`. On Windows: LLVM's clang-cl, CMake 3.
 backend plus ld.lld for `patches/`. On Linux: `clang lld libsdl2-dev libgtk-3-dev libfreetype-dev`, CMake 3.31 and
 Ninja.
 
+With the 64DD Expansion Kit's disk in English (disk ID `EFZE`) at `roms/fzerox-expansion.us.ndd` too, the build
+recompiles the Kit's code as well, which needs Python 3 and NumPy; nothing plays it yet. It goes with the USA
+cartridge above; the Japanese disk won't do.
+
 From the repo's root in a bash shell:
 
 ```sh

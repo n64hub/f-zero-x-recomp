@@ -1,13 +1,13 @@
 // The unit test of the Expansion Kit's disk (src/game/leo_dd_disk.cpp), with no runtime: CMake's LeoDDTest
 // target, run by ctest or by hand.
 //
-//     leo_dd_test [<the Kit's .ndd> <the decomp's flat image, baserom.jp.ek.z64dd>]
+//     leo_dd_test [<the Kit's .ndd> <its flat image>]
 //
 // Always: the geometry against libleo's own numbers, and a disk of each type made here (its system area, its
 // ID and a pattern in every LBA) read back by LBA, libleo's checks on a read and a write, and a write that
 // goes to the save file and back while the .ndd stays as it was. With the two files (from the player's disk;
-// lib/fzerox's tools/extract_baserom.py writes the second from the first): every block the decomp takes from
-// the disk, read by LBA here, against the flat image, as extract_baserom.py lays it out.
+// tools/stage_kit.py writes the second from the first, build/ek/fzerox-expansion.us.z64dd): every block the
+// decomp takes from the disk, read by LBA here, against the flat image, as extract_baserom.py lays it out.
 #include "../src/game/leo_dd_disk.h"
 
 #include <chrono>

@@ -15,7 +15,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-ROM_EXTENSIONS = {".z64", ".n64", ".v64", ".rom"}
+# The cartridges' ROMs, the 64DD's disk images (.ndd, .d64) and the flat image of the Expansion Kit's code the
+# decomp reads off its disk (.z64dd).
+ROM_EXTENSIONS = {".z64", ".n64", ".v64", ".rom", ".ndd", ".d64", ".z64dd"}
 # Generated from the ROM by N64Recomp / RSPRecomp, or the ROM itself (see .gitignore).
 ROM_DERIVED_DIRS = ("roms/", "extracted/", "RecompiledFuncs/", "rsp/")
 # The first word of an N64 ROM in .z64, .v64 and .n64 byte order.

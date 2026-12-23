@@ -1,0 +1,207 @@
+# What N64Recomp's configuration (us.toml) gets for the 64DD Expansion Kit, recompiled beside the USA game in the same
+# run when its disk is in roms/: tools/stage_kit.py puts this file's stubs, patches and hooks into a copy of us.toml in
+# build/ek/, along with the image the run reads (the USA ROM, with the Kit's code at 0x10000000) and the two games'
+# symbols one after the other (syms/fzerox.us.syms.toml, then syms/fzerox.ek.syms.toml). Only [patches] stubs,
+# ignored, renamed, instruction, data (tools/stage_kit.py's own) and hook are read from it. The Kit's names are the
+# decomp's with `ek_` before them (tools/gen_syms.py), but for the libultra functions the runtime implements, which
+# keep theirs.
+
+[patches]
+# Functions recompiled as empty ones.
+#
+# libleo's boot of a disk game (src/leo/leo_bootstrap.s), as us.toml has the cartridge's: the Kit, a disk game itself,
+# never boots another, and these set the CPU's own registers.
+#
+# libleo's manager thread (src/leo/lib/leocmdex.c), which runs the commands the drive's calls queue and talks to the
+# drive's registers. Those calls are answered at once instead (the hooks below), so it never has a command to run.
+# __osLeoInterrupt, the drive's interrupt handler, is one N64Recomp leaves out already (its ignored functions).
+stubs = [
+    "ek___LeoBootGame2",
+    "ek___LeoBootGame3",
+    "ek_leomain",
+]
+# RSP microcode among the CPU's functions, which N64Recomp would refuse. It knows the others' names itself.
+ignored = [
+    "ek_gspF3DEX2_Rej_fifoTextStart",
+]
+
+# The leo library's calls to the drive, each hooked at its start to the function of the same name in
+# src/game/leo_dd.cpp (its header says what each does), which answers it from the disk and returns. A hook rather
+# than a stub, because mfs_handlers.c calls some of them through pointers, so they stay in the function table.
+# leo_dd.cpp's LeoClearQueue has no function in the Kit's code to hook (the decomp's libleo has none).
+
+[[patches.hook]]
+func = "ek_LeoCreateLeoManager"
+text = "{ void leo_dd_LeoCreateLeoManager(uint8_t*, recomp_context*); leo_dd_LeoCreateLeoManager(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoCJCreateLeoManager"
+text = "{ void leo_dd_LeoCJCreateLeoManager(uint8_t*, recomp_context*); leo_dd_LeoCJCreateLeoManager(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoCACreateLeoManager"
+text = "{ void leo_dd_LeoCACreateLeoManager(uint8_t*, recomp_context*); leo_dd_LeoCACreateLeoManager(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoDriveExist"
+text = "{ void leo_dd_LeoDriveExist(uint8_t*, recomp_context*); leo_dd_LeoDriveExist(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoReset"
+text = "{ void leo_dd_LeoReset(uint8_t*, recomp_context*); leo_dd_LeoReset(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoResetClear"
+text = "{ void leo_dd_LeoResetClear(uint8_t*, recomp_context*); leo_dd_LeoResetClear(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoReadWrite"
+text = "{ void leo_dd_LeoReadWrite(uint8_t*, recomp_context*); leo_dd_LeoReadWrite(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoReadDiskID"
+text = "{ void leo_dd_LeoReadDiskID(uint8_t*, recomp_context*); leo_dd_LeoReadDiskID(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoReadRTC"
+text = "{ void leo_dd_LeoReadRTC(uint8_t*, recomp_context*); leo_dd_LeoReadRTC(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoSetRTC"
+text = "{ void leo_dd_LeoSetRTC(uint8_t*, recomp_context*); leo_dd_LeoSetRTC(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoSpdlMotor"
+text = "{ void leo_dd_LeoSpdlMotor(uint8_t*, recomp_context*); leo_dd_LeoSpdlMotor(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoSeek"
+text = "{ void leo_dd_LeoSeek(uint8_t*, recomp_context*); leo_dd_LeoSeek(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoRezero"
+text = "{ void leo_dd_LeoRezero(uint8_t*, recomp_context*); leo_dd_LeoRezero(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoModeSelectAsync"
+text = "{ void leo_dd_LeoModeSelectAsync(uint8_t*, recomp_context*); leo_dd_LeoModeSelectAsync(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoTestUnitReady"
+text = "{ void leo_dd_LeoTestUnitReady(uint8_t*, recomp_context*); leo_dd_LeoTestUnitReady(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoReadCapacity"
+text = "{ void leo_dd_LeoReadCapacity(uint8_t*, recomp_context*); leo_dd_LeoReadCapacity(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoLBAToByte"
+text = "{ void leo_dd_LeoLBAToByte(uint8_t*, recomp_context*); leo_dd_LeoLBAToByte(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoByteToLBA"
+text = "{ void leo_dd_LeoByteToLBA(uint8_t*, recomp_context*); leo_dd_LeoByteToLBA(rdram, ctx); return; }"
+
+# The error screen's font, which it copies from the drive's ROM by a DMA the runtime never posts: the screen's text
+# is left blank.
+[[patches.hook]]
+func = "ek_LeoFault_LoadFontSet"
+text = "{ return; }"
+
+# The English disk's text drawing was rewritten in assembly over the Japanese code, in the same space. In six calls the
+# delay slot adds to $ra, so the function called returns somewhere else than after the call: back to the top of a
+# loop, or past what the space left over was filled with. A recompiled call always comes back to the next instruction,
+# so each is made a plain call here, with a branch after it where the code doesn't already run on to the same place.
+# tools/gen_syms.py checks none is left.
+
+# LeoFault_DrawErrorMessage's loop over a string: 0x8070F744's call returns to 0x8070F6F0. The same instructions, with two moved
+# into delay slots to make room for the branch.
+[[patches.instruction]]
+func = "ek_LeoFault_DrawErrorMessage"
+vram = 0x8070F738
+value = 0x02348823 # subu $s1, $s1, $s4
+
+[[patches.instruction]]
+func = "ek_LeoFault_DrawErrorMessage"
+vram = 0x8070F73C
+value = 0x0C1C3CF5 # jal func_8070F3D4
+
+[[patches.instruction]]
+func = "ek_LeoFault_DrawErrorMessage"
+vram = 0x8070F740
+value = 0x00403825 # move $a3, $v0
+
+[[patches.instruction]]
+func = "ek_LeoFault_DrawErrorMessage"
+vram = 0x8070F744
+value = 0x1000FFEA # b 0x8070F6F0
+
+[[patches.instruction]]
+func = "ek_LeoFault_DrawErrorMessage"
+vram = 0x8070F748
+value = 0x26310010 # addiu $s1, $s1, 0x10
+
+# func_xk1_800262F4's: 0x80026388's call returns to 0x80026328.
+[[patches.instruction]]
+func = "ek_func_xk1_800262F4"
+vram = 0x8002637C
+value = 0x02439023 # subu $s2, $s2, $v1
+
+[[patches.instruction]]
+func = "ek_func_xk1_800262F4"
+vram = 0x80026380
+value = 0x0C00983C # jal func_xk1_800260F0
+
+[[patches.instruction]]
+func = "ek_func_xk1_800262F4"
+vram = 0x80026384
+value = 0x30E7FFFF # andi $a3, $a3, 0xFFFF
+
+[[patches.instruction]]
+func = "ek_func_xk1_800262F4"
+vram = 0x80026388
+value = 0x1000FFE7 # b 0x80026328
+
+[[patches.instruction]]
+func = "ek_func_xk1_800262F4"
+vram = 0x8002638C
+value = 0x26520010 # addiu $s2, $s2, 0x10
+
+# func_800F3084's: 0x800F30D4's call returns to 0x800F3120. The call moves to the free space after the function
+# (tools/gen_syms.py sizes it to that), and a branch to 0x800F3120 follows it there.
+[[patches.instruction]]
+func = "ek_func_800F3084"
+vram = 0x800F30D4
+value = 0x10000018 # b 0x800F3138
+
+[[patches.instruction]]
+func = "ek_func_800F3084"
+vram = 0x800F30D8
+value = 0
+
+[[patches.instruction]]
+func = "ek_func_800F3084"
+vram = 0x800F3138
+value = 0x0C03BB35 # jal func_800EECD4
+
+[[patches.instruction]]
+func = "ek_func_800F3084"
+vram = 0x800F3140
+value = 0x1000FFF7 # b 0x800F3120
+
+# The other three return past data or nops in the middle of their function, and run on to the same place once the data
+# is nops.
+[[patches.data]]
+func = "ek_EKFileMenu_DrawSelectFileText"
+first = 0x8002C6F8
+last = 0x8002C700
+
+[[patches.data]]
+func = "ek_func_xk1_8002ED64"
+first = 0x8002F924
+last = 0x8002F9C4
+
+[[patches.data]]
+func = "ek_CourseEdit_DrawMain"
+first = 0x800DFF20
+last = 0x800DFF20
