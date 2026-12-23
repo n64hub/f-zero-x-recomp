@@ -5,7 +5,7 @@
 //
 // Always: the geometry against libleo's own numbers, and a disk of each type made here (its system area, its
 // ID and a pattern in every LBA) read back by LBA, libleo's checks on a read and a write, and a write that
-// goes to the save file and back while the .ndd stays as it was. With the two files (from the player's disk;
+// goes to the save file and back while the .ndd stays as it was; and a file system's wrong checksum, set right. With the two files (from the player's disk;
 // tools/stage_kit.py writes the second from the first, build/ek/fzerox-expansion.us.z64dd): every block the
 // decomp takes from the disk, read by LBA here, against the flat image, as extract_baserom.py lays it out.
 #include "../src/game/leo_dd_disk.h"
@@ -198,6 +198,56 @@ void test_disk(const std::filesystem::path& dir, uint32_t type) {
     std::filesystem::remove(ndd_path);
 }
 
+// The words of three LBAs exclusive-or'd, 0 when the file system's checksum in them is right.
+uint32_t volume_sum(Disk& disk, uint32_t lba) {
+    std::vector<uint8_t> data;
+    CHECK(disk.read_lbas(lba, 3, data));
+    uint32_t sum = 0;
+    for (size_t i = 0; i + 4 <= data.size(); i += 4) {
+        sum ^= uint32_t(data[i]) << 24 | uint32_t(data[i + 1]) << 16 | uint32_t(data[i + 2]) << 8 | data[i + 3];
+    }
+    return sum;
+}
+
+// A file system whose checksum is wrong: set right in the .ndd's area and its backup, left alone in a save file's.
+void test_checksum(const std::filesystem::path& dir) {
+    constexpr uint32_t type = 3;
+    std::filesystem::path ndd_path = dir / "volume.ndd";
+    std::filesystem::path save = dir / "volume.disk.bin";
+    std::vector<uint8_t> ndd = make_ndd(type);
+    uint32_t ram = ram_start_lba(type);
+    for (uint32_t lba : { ram, ram + 3 }) {
+        std::memcpy(&ndd[lba_offset(type, lba)], "64dd-Multi", 10);
+    }
+    ndd[lba_offset(type, ram) + 0x1235] ^= 0x0F;
+    write_file(ndd_path, ndd);
+
+    Options options;
+    options.save_path = save;
+    std::string error;
+    auto disk = Disk::open(ndd_path, options, &error);
+    CHECK(disk != nullptr);
+    if (disk) {
+        CHECK(volume_sum(*disk, ram) == 0);
+        CHECK(volume_sum(*disk, ram + 3) == 0);
+        std::vector<uint8_t> data;
+        CHECK(disk->read_lbas(ram, 1, data) && data[0x1235] == (pattern(ram, 0x1235) ^ 0x0F));
+        data[0x1235] ^= 0xF0;
+        CHECK(disk->write_lbas(ram, 1, data.data(), data.size()));
+        disk.reset();
+    }
+    disk = Disk::open(ndd_path, options, &error);
+    CHECK(disk != nullptr);
+    if (disk) {
+        CHECK(volume_sum(*disk, ram) == 0x00F00000);
+        CHECK(volume_sum(*disk, ram + 3) == 0);
+        disk.reset();
+    }
+    CHECK(read_file(ndd_path) == ndd);
+    std::filesystem::remove(save);
+    std::filesystem::remove(ndd_path);
+}
+
 void test_not_ndd(const std::filesystem::path& dir) {
     std::filesystem::path path = dir / "short.ndd";
     write_file(path, std::vector<uint8_t>(1000));
@@ -220,6 +270,9 @@ void test_flat_image(const std::filesystem::path& ndd_path, const std::filesyste
     }
     std::printf("the Kit's disk: type %u, ID %.4s, writable area %u bytes from LBA %u\n", disk->type(),
                 (const char*)disk->disk_id().data(), ram_bytes(disk->type()), ram_start_lba(disk->type()));
+
+    CHECK(volume_sum(*disk, ram_start_lba(disk->type())) == 0);
+    CHECK(volume_sum(*disk, ram_start_lba(disk->type()) + 3) == 0);
 
     struct Block {
         uint32_t lba, size;
@@ -280,6 +333,7 @@ int main(int argc, char** argv) {
 
     test_geometry();
     test_not_ndd(dir);
+    test_checksum(dir);
     for (uint32_t type = 0; type < disk_types; type++) {
         std::printf("a disk of type %u\n", type);
         std::fflush(stdout);

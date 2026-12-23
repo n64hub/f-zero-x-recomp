@@ -78,6 +78,8 @@ finding that explains the game's code goes here or beside that code.
   through mfs. That area is the save, `saves/<game id>.disk.bin` beside the SRAM's `<game id>.bin` (the Kit's cups
   are in SRAM): the .ndd's own bytes until the first write, written a second after the last write (five at most
   after the first), as SRAM is. The .ndd is never written.
+  The file system there (`src/leo/mfs`) has its checksum wrong on the English disk as it comes, so the Kit would open
+  with its message that the last save was cut short; `leo_dd_disk.cpp` sets it right (its header says how).
 - **Microcodes.** Graphics: F3DEX2 (fifo, and its Rej), F3DLX2.Rej, L3DEX2 and the game's own F3DFLX2.Rej, which RT64
   knows by its hash but typed Unknown, so its lists ran as RDP commands. `runtime-patches/rt64-0001` draws it as
   F3DEX2 plus its two differences, as GLideN64 has them: MOVEMEM's light 1 is an alpha light, and its texture gen

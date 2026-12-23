@@ -7,6 +7,11 @@
 // A write goes to it and, a moment after the last one, to the save file, as the runtime writes SRAM. The
 // .ndd is never written.
 //
+// The English disk's file system has its checksum wrong as it comes, in the management area and in its backup, by
+// the J in EFZJ becoming an E in its three entries' game code. The Kit takes that for a save that was cut short: it
+// says so and waits for A before it writes the checksum again. So the checksum is set right in the area read from
+// the .ndd; a save file's is left as it is, since there it can mean what the Kit says.
+//
 // LBAs here are absolute, as the drive counts them: the leo library's calls take an LBA 24 lower (its
 // system area, LBAs 0-23, is not the game's), so Disk's leo_* functions take that one and add 24 as
 // libleo does. The geometry (how many bytes each LBA holds, by disk type and zone) is the decomp's leo_tbl.c,
