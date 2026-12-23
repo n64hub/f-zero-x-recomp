@@ -2,6 +2,7 @@
 # tools/docker/Dockerfile, the image every game's page is built in), instruction for instruction, so Docker's cache
 # shares its layers. emsdk at the version N64Recomp-browser's CI uses, ninja, ccache, clang with lld (N64Recomp and
 # RSPRecomp natively, and patches/ for MIPS), naga 30.0.1 (WGSL from SPIR-V; dxc comes with rt64) and spirv-opt.
+# The last layer is this game's own, NumPy for reading the Expansion Kit's disk.
 # build_web.sh tags it with a hash of this file, so a change here makes the next run build a new one.
 FROM emscripten/emsdk:6.0.12
 RUN apt-get update && apt-get install -y --no-install-recommends ninja-build ccache clang lld git curl ca-certificates \
@@ -23,3 +24,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends binutils-mips-l
 # 103 Early Hints and then 401, which fails a --filter=blob:none clone, and a lazy blob fetch in one, with "could not
 # read Username" (DKR-R-web's scripts/bootstrap_dependencies.py clones that way). Over HTTP/1.1 the same clone works.
 RUN git config --system http.version HTTP/1.1
+# NumPy, which the decomp's tools/extract_baserom.py reads the 64DD Expansion Kit's disk with (tools/stage_kit.py).
+RUN apt-get update && apt-get install -y --no-install-recommends python3-numpy && rm -rf /var/lib/apt/lists/*
