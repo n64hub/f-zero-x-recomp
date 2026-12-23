@@ -6,6 +6,8 @@
 # (gMenuWidgetOpen, 0x800305F8), Save (gCourseEditFileOption, 0x80030610, 1), a new file (gCourseEditContext's state,
 # 0x800D6CA8: 3 in the file menu, 2 in the name's keyboard), the name ABC (gExpansionKitNameEntryStrLength, 0x80032AC0;
 # the keyboard's cursor, 0x8003A5BC and 0x8003A5C0), Start to END, and END.
+# File is at the picture's left in a window wider than 4:3 (src/game/ek_layout.cpp), so the plans press it at 139, for the
+# check's own 1280x720 window; in a 4:3 one it is at 192.
 # A press made while the program stands still for longer than it lasts is lost, so each is made again until the game's
 # memory shows it. `saves changed` can be met by the SRAM's save alone; the disk's reaches
 # saves/fzerox.n64dd.us.disk.bin up to five seconds after its first write, so the plan stays that long after the name's
@@ -43,7 +45,7 @@
 39.45 poke 0x800F6828 145
 39.85 until 0x807B6520 0xFFFFFFFF 9 15 Space 120 2
 40.35 shot points
-40.65 poke 0x800F6824 192
+40.65 poke 0x800F6824 139
 40.70 poke 0x800F6828 28
 41.20 until 0x800305F8 0xFFFFFFFF 1 15 Space 120 2
 42.20 shot file_menu

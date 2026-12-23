@@ -251,6 +251,7 @@ target_sources(FZeroXRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/main/crash_report.cpp
     ${CMAKE_SOURCE_DIR}/src/main/register_overlays.cpp
     ${CMAKE_SOURCE_DIR}/src/game/config.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/ek_layout.cpp
     ${CMAKE_SOURCE_DIR}/src/game/hud_align.cpp
     ${CMAKE_SOURCE_DIR}/src/game/leo_dd.cpp
     ${CMAKE_SOURCE_DIR}/src/game/leo_dd_disk.cpp
