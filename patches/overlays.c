@@ -4,7 +4,7 @@
 // it is told it was loaded (recomp_load_overlays). Every overlay the game loads comes through Dma_LoadOverlay
 // (src/sys/dma.c): ovl_i2 and ovl_i10 at boot (sys_gfx.c), and the menus', the race's and the ending's overlays, which
 // share one address, each time the game changes screen (segment.c, game.c). A 64DD's code is loaded other ways, but
-// the runtime reports no 64DD.
+// this game finds none; the Expansion Kit's own loaders are hooked (ek.toml).
 
 // src/sys/dma.c's, which no header declares.
 void Dma_RomCopy(u8* romAddr, u8* ramAddr, size_t size);
