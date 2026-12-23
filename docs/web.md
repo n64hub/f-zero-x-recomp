@@ -69,13 +69,22 @@ the same game's at other addresses: `tools/shader_plan_ek.json`'s header has the
 
 ## The shader list
 
-`src/rt64_shaders.txt` holds 92 shaders: 48 for the boot (the launcher, the title, the main menu and the other menus),
-then a section a course, the 24 of the Jack, Queen, King and Joker cups, 28-40 a section, most of them in every section.
+`src/rt64_shaders.txt` holds 195 shaders. The cartridge's are 93: 49 for the boot (the launcher, the title, the main menu
+and the other menus), then a section a course, the 24 of the Jack, Queen, King and Joker cups, 28-40 a section, most of
+them in every section.
 It was recorded in headless Chrome at 1256x645 by `tools/record_shaders.sh`, a page load a section, about 30 minutes in
 all; its header says what each section played and what it leaves out. Its last section, "menus", is a boot section,
 so what machine select, the options, records, course select and the credits draw lands with the boot's. Twelve of the
 boot's were added by hand from plays: two a menu's fade drew, one the attract demo's two-player race missed, four a VS
 race of four players misses, four a GP race's end misses, and one a race at Mute City drew in Chrome.
+
+The Expansion Kit's sections come after those: its menus, the course editor, the machine creator, a race on a drawn
+course, and a section a course the twelve of the two DD cups, 22-62 a section. `tools/record_shaders.sh --kit` records
+them into the list as it is, about 35 minutes. None of them is a boot section, so the cartridge's game never waits for
+them; a page built without the Kit has them in its list too, and Chrome builds them behind its launcher with the rest.
+The menus and the editor draw a shader or two more in one run than in another: record `expansion-kit`, `course-editor`
+and `edit-cup` twice (`--only`, which adds to a section what it lacks). The machine creator draws nearly all of its
+shaders with another alpha dither, so they are variants of its own; the menus and a race after it draw the usual ones.
 
 ## How it plays
 
@@ -85,3 +94,9 @@ prefs, 239.9, the display's rate, one gap of 114 ms. Neither missed a shader or 
 builds the whole list behind the launcher; Firefox builds each section as it is reached and waits 2.2 s for Mute City's
 as the race starts. The game itself runs a one-player race at 60 frames a second, as on a console, and RT64 interpolates
 the rest.
+
+The Kit's plan, at the same size on a display of 120 Hz, holds the game's 60 frames a second through the race on the
+course it drew, in both browsers, with no shader missed and no WebGPU error or exception. Chrome presents 119.8 times a
+second, its longest frame gap 117 ms, and waits for no shader: the whole list is built 7-8 s after the page starts to
+build it, before a player has given the two files. Firefox waits 5.2 s for the boot's, 2.3 s for the course editor's and
+1.1 s for the race's.
