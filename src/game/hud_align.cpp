@@ -27,8 +27,9 @@ namespace {
 
     // Menus_Draw's scissor for the HUD: 12, 16, 308, 224 with one player, 12, 8, 308, 232 with two.
     constexpr int32_t scissor_side = 12;
+}
 
-void hud_scissor(uint8_t* rdram, gpr* gfx, int32_t players) {
+static void hud_scissor(uint8_t* rdram, gpr* gfx, int32_t players) {
     if (players > 2) {
         return;
     }
@@ -44,7 +45,7 @@ void hud_scissor(uint8_t* rdram, gpr* gfx, int32_t players) {
     *gfx = (gpr)(int32_t)((uint32_t)*gfx + 16);
 }
 
-void hud_align(uint8_t* rdram, gpr* gfx, int side, int32_t players) {
+static void hud_align(uint8_t* rdram, gpr* gfx, int side, int32_t players) {
     uint32_t origin = origin_none;
     int32_t offset = 0;
     if (players <= 2) {
@@ -62,8 +63,6 @@ void hud_align(uint8_t* rdram, gpr* gfx, int side, int32_t players) {
     MEM_W(8, *gfx) = (int32_t)offsets;
     MEM_W(12, *gfx) = (int32_t)offsets;
     *gfx = (gpr)(int32_t)((uint32_t)*gfx + 16);
-}
-
 }
 
 // *gfx is Hud_DrawHud's display list pointer, moved past the command.

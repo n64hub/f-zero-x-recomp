@@ -313,7 +313,7 @@ extern bool gInCourseEditor;
 // src/sys/sys_gfx.c's, with RT64's extended commands enabled first: every frame's list starts here.
 RECOMP_PATCH void Gfx_LoadSegments(void) {
 #ifdef EXPANSION_KIT
-    Segment_SetPhysicalAddress(6, &D_80128C90[D_800DCCFC]);
+    Segment_SetPhysicalAddress(6, (uintptr_t) &D_80128C90[D_800DCCFC]);
 #endif
     gEXEnable(gMasterDisp++);
     sListStart = gMasterDisp;
