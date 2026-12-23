@@ -18,6 +18,9 @@
 #include "overlays/ovl_i2/transition.h"
 #include "rt64_extended_gbi.h"
 #include "screen.h"
+#ifdef EXPANSION_KIT
+#include "ek/layout.h"
+#endif
 
 extern GfxPool* gGfxPool;
 extern Background sBackgrounds[4];
@@ -120,8 +123,9 @@ RECOMP_PATCH void Background_Update(void) {
 // too, and RT64 keeps it as far in from the window's. Every one of a race's views is set here, its sky's and course's
 // (Background_Draw) and its racers' (Race_Draw). The one-player view's viewport is the whole 320x240; the top half's
 // starts 4 lines down, so its scissor does too, and the line between the halves stays. The game clears the depth only
-// inside its own scissor, and what the race draws beside it showed nothing wrong at 4K in Chrome; a second clear over
-// the whole picture cost a quarter of the presents there and set off a crash in RT64's render to RAM on the web.
+// inside its own scissor, so beside it an old frame's can cut a building by the track off; a second clear over the
+// whole picture cost a quarter of the presents at 4K in Chrome and set off a crash in RT64's render to RAM on the web.
+// The Kit's one clear covers the whole picture instead (ek/depth_buffer.c).
 // Records and the GP's ending (their screens are the game's 12, 8, 308, 232 frame, which func_80069698 below scales)
 // and three or four players' quarters stay as the game has them, and so does a 4:3 picture.
 extern s32 gGameMode;
@@ -219,8 +223,15 @@ static f32 sFrameBufferFill[3];
 static f32 sFrameBufferCentreY[3];
 
 // Whether a screen is drawn in the game's frame: all but the races', which draw to the picture's edges, and a race of
-// three or four players keeps its own. The title is framed too: the attract demo races in the race's modes.
+// three or four players keeps its own. The title is framed too: the attract demo races in the race's modes. The
+// Expansion Kit's own screens, the course editor and the machine creator, are laid out across the picture instead
+// (ek/layout.c).
 static bool Widescreen_IsFramedScreen(s32 mode) {
+#ifdef EXPANSION_KIT
+    if (Layout_IsLaidOut(mode)) {
+        return false;
+    }
+#endif
     switch (mode) {
         case GAMEMODE_GP_RACE:
         case GAMEMODE_PRACTICE:
@@ -357,6 +368,16 @@ RECOMP_PATCH Gfx* func_80069698(Gfx* gfx) {
         gEXSetViewportAlign(gfx++, G_EX_ORIGIN_CENTER, -(SCREEN_WIDTH / 2) * 4, 0);
     }
     start = gfx;
+#ifdef EXPANSION_KIT
+    // @recomp The Kit's own screens laid out across a wide picture. The transition is drawn over all of it.
+    if (drawn && wide && Layout_IsLaidOut(GET_MODE(gGameMode))) {
+        gfx = Layout_Begin(gfx);
+        gfx = sGamemodeDrawFuncs[GET_MODE(gGameMode)](gfx);
+        gfx = Layout_End(start, gfx, GET_MODE(gGameMode));
+        drawn = false;
+        sFrameBufferFill[index] = 0.0f;
+    }
+#endif
     if (drawn) {
         gfx = sGamemodeDrawFuncs[GET_MODE(gGameMode)](gfx);
     }

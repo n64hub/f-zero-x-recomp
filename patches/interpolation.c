@@ -30,6 +30,16 @@
 // its own, so RT64 has a transform for it and blends its vertices from the frame before's (G_EX_COMPONENT_INTERPOLATE
 // for the vertices). RT64 takes the group current at a transform's first vertex, so what is drawn after the boosters
 // (the time trial's ghosts' boosters, the list after them) is given its own untagged transform the same way.
+//
+// A machine that comes into view, a rival passing the camera most of all, was a frame ahead of the camera in the frames
+// between: RT64 had no matrix of the frame before to blend it from, and in its second frame took its whole speed for a
+// jump, having seen it stand still. So the racers a view leaves out have their matrices loaded too, after the view's
+// machines, each for one vertex no triangle uses (write_unseen), and whether a racer jumped is said here, from how far
+// it moved since the last frame, not left to RT64.
+//
+// The transitions that turn the last screen's picture over in tiles (Transition_TiledDraw) have a camera of their own,
+// and in their first frame RT64 blended it from the camera of the screen before, the whole picture tilted for a frame.
+// Their camera and tiles have ids too, so the first frame has nothing to be blended from and is drawn as it is.
 
 #include "patches.h"
 #include "fzx_camera.h"
@@ -48,6 +58,8 @@ extern s32 D_800DCCFC;
 #define KIND_HIGHLIGHT 3
 #define KIND_CAMERA 4
 #define KIND_BOOSTER 5
+#define KIND_TILE_CAMERA 6
+#define KIND_TILE 7
 
 // A racer's boosters are drawn once for each player's view, so their id has the view too.
 #define FZX_VIEW_ID(kind, view, index) (FZX_ID(kind, index) | ((u32) (view) << 12))
@@ -57,6 +69,7 @@ extern s32 D_800DCCFC;
 
 #define CAMERA_COUNT 4
 #define RACER_COUNT 30
+#define TILE_COUNT 64
 
 #define TAG_LIST_COUNT 512
 #define TAG_LIST_LENGTH 8
@@ -64,6 +77,20 @@ extern s32 D_800DCCFC;
 static Gfx sTagLists[2][TAG_LIST_COUNT][TAG_LIST_LENGTH];
 static MtxF sCameraMatrices[2][CAMERA_COUNT][2];
 static Gfx* sListStart;
+
+// The matrices of the racers a view leaves out, the machine's and the shadow's, and each view's list that loads them.
+#define UNSEEN_LIST_LENGTH (RACER_COUNT * 2 * TAG_LIST_LENGTH + TAG_LIST_LENGTH)
+
+static MtxF sUnseenMatrices[2][RACER_COUNT][2];
+static Gfx sUnseenLists[2][CAMERA_COUNT][UNSEEN_LIST_LENGTH];
+static Vtx sUnseenVertex;
+
+// Where each racer was in the last frame, and whether it moved here from there. The fastest machine moves about 150
+// units a frame; one put back on the track or on the grid is farther.
+#define RACER_MAX_STEP 300.0f
+
+static Vec3f sLastPositions[RACER_COUNT];
+static bool sRacerMoved[RACER_COUNT];
 
 // The model matrix the game's effects are drawn with: their vertices are in world space.
 static MtxF sIdentity = { { { 1.0f, 0.0f, 0.0f, 0.0f },
@@ -74,6 +101,9 @@ static MtxF sIdentity = { { { 1.0f, 0.0f, 0.0f, 0.0f },
 // src/game/racer.c's.
 extern Racer* sLastRacer;
 extern Gfx aSetupBoosterDL[];
+extern f32 D_800CE748;
+extern f32 D_800CE74C;
+extern f32 D_800CE750;
 
 // The index of a matrix in the gfx pool's array at start, of count, or -1.
 static s32 pool_index(u32 address, u32 start, s32 count) {
@@ -120,12 +150,23 @@ static Camera* camera_by_id(s32 id) {
 }
 
 // As RT64 has an untagged model matrix (TransformGroup's defaults), each component as its checks say, but a racer's
-// not decomposed: its matrix is scaled on each axis from the machine's.
+// not decomposed: its matrix is scaled on each axis from the machine's. Its place is blended unless it jumped, and a
+// transition's tile's always.
 static Gfx* write_model_group(Gfx* gfx, u32 id) {
-    gEXMatrixGroup(gfx++, id, (id != G_EX_ID_AUTO) ? G_EX_INTERPOLATE_SIMPLE : G_EX_INTERPOLATE_DECOMPOSE, G_EX_NOPUSH,
-                   G_MTX_MODELVIEW, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO,
-                   G_EX_COMPONENT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_AUTO, G_EX_ORDER_AUTO, G_EX_EDIT_NONE,
-                   G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_AUTO);
+    u32 decompose = G_EX_INTERPOLATE_DECOMPOSE;
+    u32 position = G_EX_COMPONENT_AUTO;
+
+    if ((id & ~0xFFu) == FZX_ID(KIND_TILE, 0)) {
+        position = G_EX_COMPONENT_INTERPOLATE;
+    } else if (id != G_EX_ID_AUTO) {
+        decompose = G_EX_INTERPOLATE_SIMPLE;
+        position = sRacerMoved[id & 0xFF] ? G_EX_COMPONENT_INTERPOLATE : G_EX_COMPONENT_SKIP;
+    }
+
+    gEXMatrixGroup(gfx++, id, decompose, G_EX_NOPUSH, G_MTX_MODELVIEW, position, G_EX_COMPONENT_AUTO,
+                   G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_SKIP,
+                   G_EX_COMPONENT_AUTO, G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP,
+                   G_EX_COMPONENT_AUTO);
     return gfx;
 }
 
@@ -152,6 +193,58 @@ static Gfx* write_booster_group(Gfx* gfx, u32 id) {
 static Gfx* write_identity(Gfx* gfx) {
     gEXMatrixFloat(gfx++, OS_K0_TO_PHYSICAL(&sIdentity), G_MTX_LOAD | G_MTX_MODELVIEW | G_MTX_PUSH);
     return gfx;
+}
+
+static void update_racer_steps(void) {
+    Racer* racer;
+
+    for (racer = sLastRacer; (racer >= gRacers) && (racer < &gRacers[RACER_COUNT]); racer--) {
+        Vec3f* last = &sLastPositions[racer->id];
+        f32 x = racer->modelPos.x - last->x;
+        f32 y = racer->modelPos.y - last->y;
+        f32 z = racer->modelPos.z - last->z;
+
+        sRacerMoved[racer->id] = (SQ(x) + SQ(y) + SQ(z)) < SQ(RACER_MAX_STEP);
+        *last = racer->modelPos;
+    }
+}
+
+static Gfx* write_unseen_matrix(Gfx* gfx, u32 id, MtxF* matrix) {
+    gfx = write_model_group(gfx, id);
+    gEXMatrixFloat(gfx++, OS_K0_TO_PHYSICAL(matrix), G_MTX_LOAD | G_MTX_MODELVIEW | G_MTX_PUSH);
+    gSPVertex(gfx++, OS_K0_TO_PHYSICAL(&sUnseenVertex), 1, 0);
+    return gfx;
+}
+
+// The racers a view leaves out, each matrix made as Racer_Draw makes it (the shadow's but for its wobble in a side
+// attack) and loaded for one vertex: RT64 keeps a matrix only when a vertex uses it. machines and shadows have a bit
+// for each racer the view drew.
+static Gfx* write_unseen(Gfx* gfx, u32 machines, u32 shadows) {
+    Racer* racer;
+
+    for (racer = sLastRacer; (racer >= gRacers) && (racer < &gRacers[RACER_COUNT]); racer--) {
+        MtxF* matrices = sUnseenMatrices[D_800DCCFC & 1][racer->id];
+
+        if (!(racer->stateFlags & RACER_STATE_ACTIVE)) {
+            continue;
+        }
+
+        if ((machines & (1u << racer->id)) == 0) {
+            Matrix_ScaleFrom3DMatrix(NULL, &matrices[0], D_800CE748, D_800CE74C, D_800CE750, &racer->modelBasis,
+                                     &racer->modelPos);
+            gfx = write_unseen_matrix(gfx, FZX_ID(KIND_MACHINE, racer->id), &matrices[0]);
+        }
+
+        // -54321: over no track, with no shadow.
+        if (((shadows & (1u << racer->id)) == 0) && (racer->shadowPos.y != -54321.0f)) {
+            Matrix_SetLockedLookAtFromVectors(NULL, &matrices[1], racer->shadowColorStrength * D_800CE748, 0.1f,
+                                              racer->shadowColorStrength * D_800CE750, &racer->modelBasis.x,
+                                              &racer->upFromGround, &racer->shadowPos);
+            gfx = write_unseen_matrix(gfx, FZX_ID(KIND_SHADOW, racer->id), &matrices[1]);
+        }
+    }
+
+    return write_model_group(gfx, G_EX_ID_AUTO);
 }
 
 // The ids of the racers whose boosters Racer_Draw draws, in the order it draws them.
@@ -188,6 +281,13 @@ static Gfx* write_camera(Gfx* gfx, Camera* camera, s32 index) {
     return gfx;
 }
 
+// Whether the list loads a tiled transition's camera here, its projection and then its view: the options menu loads the
+// first of the two alone, and the records some of the tiles' matrices.
+static bool is_tile_camera(Gfx* gfx, Gfx* end) {
+    return (gfx->words.w1 == POOL_ADDRESS(unk_2B248)) && (gfx + 1 < end) &&
+           ((gfx[1].words.w0 >> 24) == (u8) G_MTX) && (gfx[1].words.w1 == POOL_ADDRESS(unk_2B288));
+}
+
 static void tag_list(Gfx* start, Gfx* end) {
     Gfx(*lists)[TAG_LIST_LENGTH] = sTagLists[D_800DCCFC & 1];
     s32 count = 0;
@@ -198,7 +298,12 @@ static void tag_list(Gfx* start, Gfx* end) {
     s32 boosterIndex = 0;
     s32 boosterView = -1;
     bool inBoosters = false;
+    bool inTiles = false;
+    u32 seenMachines = 0;
+    u32 seenShadows = 0;
     Gfx* gfx;
+
+    update_racer_steps();
 
     for (gfx = start; (gfx < end) && (count < TAG_LIST_COUNT); gfx++) {
         u32 w0 = gfx->words.w0;
@@ -216,6 +321,19 @@ static void tag_list(Gfx* start, Gfx* end) {
                 inBoosters = true;
                 boosterIndex = 0;
                 boosterView++;
+
+                // The view's machines are all drawn by here.
+                if (boosterView < CAMERA_COUNT) {
+                    list = sUnseenLists[D_800DCCFC & 1][boosterView];
+                    cmd = write_unseen(list, seenMachines, seenShadows);
+                    *cmd++ = *gfx;
+                    gSPEndDisplayList(cmd++);
+                    gSPDisplayList(gfx, OS_K0_TO_PHYSICAL(list));
+                    modelTagged = false;
+                }
+
+                seenMachines = 0;
+                seenShadows = 0;
                 continue;
             }
 
@@ -269,8 +387,14 @@ static void tag_list(Gfx* start, Gfx* end) {
                 cameraIndex = pool_index(address, POOL_ADDRESS(unk_20208), CAMERA_COUNT);
             }
 
+            // The view of a tiled transition's camera, multiplied into the projection that was just given its id.
+            if (inTiles && (address == POOL_ADDRESS(unk_2B288))) {
+                continue;
+            }
+
+            inTiles = is_tile_camera(gfx, end);
             camera = (cameraIndex >= 0) ? camera_by_id(cameraIndex) : NULL;
-            id = (camera != NULL) ? FZX_ID(KIND_CAMERA, cameraIndex) : 0;
+            id = (camera != NULL) ? FZX_ID(KIND_CAMERA, cameraIndex) : (inTiles ? FZX_ID(KIND_TILE_CAMERA, 0) : 0);
             if ((id == 0) && !projectionTagged) {
                 continue;
             }
@@ -278,6 +402,16 @@ static void tag_list(Gfx* start, Gfx* end) {
             projectionTagged = (id != 0);
         } else {
             id = racer_matrix_id(address);
+            if ((id & ~0xFFu) == FZX_ID(KIND_MACHINE, 0)) {
+                seenMachines |= 1u << (id & 0xFF);
+            } else if ((id & ~0xFFu) == FZX_ID(KIND_SHADOW, 0)) {
+                seenShadows |= 1u << (id & 0xFF);
+            } else if (inTiles) {
+                s32 tile = pool_index(address, POOL_ADDRESS(unk_2B2C8), TILE_COUNT);
+
+                id = (tile >= 0) ? FZX_ID(KIND_TILE, tile) : 0;
+            }
+
             if ((id == 0) && !modelTagged) {
                 continue;
             }
@@ -304,19 +438,40 @@ static void tag_list(Gfx* start, Gfx* end) {
     }
 }
 
-// src/sys/sys_gfx.c's for the US build, with RT64's extended commands enabled first: every frame's list starts here.
+#ifdef EXPANSION_KIT
+// The Kit's (ek/interpolation.c): the course editor's vertices in segment 6, its message over the editor
+// (func_xk1_8002ED64) and over any screen while the disk is busy (func_xk1_8002F9DC), and its depth buffer.
+#include "ek/depth_buffer.h"
+
+extern unk_80128C94* D_80128C90;
+extern bool gInCourseEditor;
+#endif
+
+// src/sys/sys_gfx.c's, with RT64's extended commands enabled first: every frame's list starts here.
 RECOMP_PATCH void Gfx_LoadSegments(void) {
+#ifdef EXPANSION_KIT
+    Segment_SetPhysicalAddress(6, (uintptr_t) &D_80128C90[D_800DCCFC]);
+#endif
     gEXEnable(gMasterDisp++);
     sListStart = gMasterDisp;
     gMasterDisp = Segment_SetTableAddresses(gMasterDisp);
 }
 
-// src/sys/sys_gfx.c's for the US build, then the frame's list tagged.
+// src/sys/sys_gfx.c's, then the frame's list tagged.
 RECOMP_PATCH void Gfx_FullSync(void) {
+#ifdef EXPANSION_KIT
+    if (gInCourseEditor) {
+        gMasterDisp = func_xk1_8002ED64(gMasterDisp);
+    }
+    gMasterDisp = func_xk1_8002F9DC(gMasterDisp);
+#endif
     gDPFullSync(gMasterDisp++);
     gSPEndDisplayList(gMasterDisp++);
 
     if ((sListStart >= gGfxPool->gfxBuffer) && (sListStart < gMasterDisp)) {
+#ifdef EXPANSION_KIT
+        DepthBuffer_Move(sListStart, gMasterDisp);
+#endif
         tag_list(sListStart, gMasterDisp);
     }
 

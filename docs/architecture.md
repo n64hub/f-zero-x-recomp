@@ -116,9 +116,11 @@ finding that explains the game's code goes here or beside that code.
   48 kHz).
 - **Interpolation.** `patches/interpolation.c` rewrites each frame's finished list (Gfx_FullSync) for RT64: a camera's
   combined projection and view becomes the two, from the camera, since its off-centre frustum defeats RT64's split, and
-  the racers' matrices and boosters get ids by racer. Its header says how. RT64 blends a camera's eye on the line
-  between its two places (`RT64_INTERPOLATE_CAMERA_EYE`, on in `CMakeLists.txt` for the desktop build as the page has
-  it): F-Zero X's cameras are far from the origin and turn fast, and blending the view's translation swung the
+  the racers' matrices and boosters get ids by racer. The racers a view leaves out have their matrices loaded too, so
+  one that comes into view has a frame before to be blended from, and the tiled transitions' camera and tiles have ids,
+  so their first frame isn't blended from the screen before. Its header says how. RT64 blends a camera's eye on the
+  line between its two places (`RT64_INTERPOLATE_CAMERA_EYE`, on in `CMakeLists.txt` for the desktop build as the page
+  has it): F-Zero X's cameras are far from the origin and turn fast, and blending the view's translation swung the
   machine in front of the camera in the frames between.
 - **Widescreen.** RecompFrontend's Graphics tab defaults to Aspect Ratio Expand, HUD Placement 16:9, Resolution Auto
   and Framerate Display. RT64 widens the 3D; the rest is the game's to say. `patches/widescreen.c` widens the race's
@@ -128,9 +130,11 @@ finding that explains the game's code goes here or beside that code.
   3D in from 4:3's edges (12, 16, 308, 224 with one player, 12-307 for the halves of two), and RT64 keeps that as far in
   from the window's. So `widescreen.c`'s `Camera_Draw`, which sets every race view's scissor, opens one or two
   players' views to the picture's edges (`gEXSetScissor`) in a picture wider than 4:3. The game clears the depth
-  only inside its scissor, and a second clear over the whole picture cost a quarter of the presents at 4K and set off
-  a crash in RT64's render to RAM on the web, so there is none. The one-player view's viewport is the whole 320x240
-  (`aVpFullScreen`, in the MIO0 of `course_track_gfx`); the top half's starts 4 lines down, so its scissor does too.
+  only inside its scissor, so beside it an old frame's depth can cut a building by the track off; a second clear over
+  the whole picture cost a quarter of the presents at 4K and set off a crash in RT64's render to RAM on the web, so
+  there is none. The Kit's one clear covers the whole picture instead (The Kit's depth buffer, below). The one-player
+  view's viewport is the whole 320x240 (`aVpFullScreen`, in the MIO0 of `course_track_gfx`); the top half's starts 4
+  lines down, so its scissor does too.
   The other screens (the title, the menus, Records, the GP's ending) draw in the game's 12, 8, 308, 232 frame, which
   RT64 kept at 4:3 in the middle of a wider picture, black above and below too, a backdrop as wide as its scissor
   stretched across the window. The patched `func_80069698` hands each one's commands, its transition's with them, to
@@ -150,5 +154,22 @@ finding that explains the game's code goes here or beside that code.
   scissor again from the edges, which would cut those off; the game's next `gDPSetScissor` puts it back. Three or four
   players' views are quarters, so their HUD stays as the game places it. A hook's `before_vram` is the function's
   first instruction, or one inside it whose registers it names (`Menus_Draw`'s list is in `$s3`).
+- **The Expansion Kit's picture.** The Kit has its own copy of the cartridge's drawing code at other addresses, so each
+  patch above has a twin: `patches/ek/<name>.c` names the Kit's `ek_` symbols and includes the same source, and
+  `ek.toml` has the HUD's hooks at the Kit's addresses. A function of the patches both have needs a name of its own in
+  the twin. A symbol a twin forgets to rename still links, to the USA game's address, so check an object's undefined
+  symbols after adding one.
+- **The Kit's own screens.** The course editor and the machine creator have panels at the frame's sides and a view or a
+  backdrop behind, so scaling them as the menus are would hold them at 4:3. They are laid out instead
+  (`patches/ek/layout.c`): hooks at the start of each function that draws a panel (`ek.toml`, `src/game/ek_layout.cpp`)
+  leave a tag in the display list saying which zone it is in, the left, the right, the middle or the creator's grid of
+  parts, and once the screen is drawn its commands are walked and each tag becomes RT64's extended origins. The game
+  tests its cursor against the panels' 4:3 places, so where it does, hooks give it the place the panel is drawn at.
+  The cursor and the course's points reach the picture's sides too (`patches/ek/course_edit.c`).
+- **The Kit's depth buffer** (0x803DBC00, 320x240) overlaps the memory on both sides of it: its first 8 lines are the
+  end of the arena a transition works in, its last 8 the start of the audio heap. The Kit never draws depth there; a
+  picture opened to its edges does, and a transition's list of tiles then never ended. `patches/ek/depth_buffer.c`
+  moves it into the patches' memory, and makes the one clear in a screen's first list cover all of it: the Kit clears
+  only inside its frame, and past that what is tested against the depth was hidden by the last frames'.
 - **The game's own pacing**: its main thread wakes at every VI (`osViSetEvent` with a count of 1), and a race with
   one player runs at 60 frames a second on a console.
