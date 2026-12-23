@@ -329,6 +329,30 @@ static void Layout_Backdrop(Gfx* gfx, bool inclusive, f32 y0, f32 y1) {
     gfx[2].words.w1 = ((u32) Screen_Round(dsdx * sLayoutWiden) << 16) | (d & 0xFFFF);
 }
 
+// The texture rectangle at gfx across the picture, from its left edge to its right, which RT64 stretches as it is as
+// wide as its scissor. One as wide as the frame is only a colour outside the creator.
+static void Layout_WideRect(Gfx* gfx, bool inclusive, f32 y0, f32 y1) {
+    Gfx* list = Screen_Alloc(8);
+    Gfx* cmd = list;
+    f32 last = inclusive ? 1.0f : 0.0f;
+
+    if (list == NULL) {
+        return;
+    }
+    y0 = (y0 <= FRAME_TOP) ? 0.0f : y0;
+    y1 = (y1 >= FRAME_BOTTOM) ? (SCREEN_HEIGHT - last) : y1;
+    cmd = Layout_SetRectAlign(cmd, LAYOUT_CENTRE);
+    cmd[0].words.w0 = (gfx[0].words.w0 & 0xFF000000) | ((u32) ((SCREEN_WIDTH - last) * 4.0f) << 12) | (u32) (y1 * 4.0f);
+    cmd[0].words.w1 = (gfx[0].words.w1 & 0xFF000000) | (u32) (y0 * 4.0f);
+    cmd[1] = gfx[1];
+    cmd[2] = gfx[2];
+    cmd = Layout_SetRectAlign(cmd + 3, sLayoutZone);
+    gSPEndDisplayList(cmd++);
+    gSPDisplayList(&gfx[0], list);
+    gSPNoOp(&gfx[1]);
+    gSPNoOp(&gfx[2]);
+}
+
 static void Layout_TexRect(Gfx* gfx, bool inclusive) {
     u32 w0 = gfx[0].words.w0;
     u32 w1 = gfx[0].words.w1;
@@ -339,11 +363,17 @@ static void Layout_TexRect(Gfx* gfx, bool inclusive) {
     f32 y1 = RECT_LRY(w0) + last;
     f32 shift = 0.0f;
 
-    if ((sLayoutZone == LAYOUT_LEFT) || (sLayoutZone == LAYOUT_RIGHT)) {
-        return;
+    if ((x0 <= FRAME_LEFT) && (x0 >= 0.0f) && (x1 >= FRAME_RIGHT) && (x1 <= SCREEN_WIDTH)) {
+        if (!sLayoutCreator) {
+            Layout_WideRect(gfx, inclusive, y0, y1 - last);
+            return;
+        }
+        if (sLayoutZone == LAYOUT_CENTRE) {
+            Layout_Backdrop(gfx, inclusive, y0, y1 - last);
+            return;
+        }
     }
-    if (sLayoutCreator && (x0 <= FRAME_LEFT) && (x0 >= 0.0f) && (x1 >= FRAME_RIGHT)) {
-        Layout_Backdrop(gfx, inclusive, y0, y1 - last);
+    if ((sLayoutZone == LAYOUT_LEFT) || (sLayoutZone == LAYOUT_RIGHT)) {
         return;
     }
     if (sLayoutZone == LAYOUT_GRID) {
