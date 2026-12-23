@@ -58,9 +58,9 @@ finding that explains the game's code goes here or beside that code.
   screen's text is blank.
 - **The disk's writable area.** The disk type sets where the disk's "RAM" LBAs start, to its end (`LEORAM_START_LBA`,
   `LEORAM_BYTE`). The Kit's blocks end with its audio, from LBA 1028, at LBA 3011, 3188 or 3359 for types 3, 4 and
-  5, below each one's writable area, so the Kit's disk is one of those (types 0-2 would put the audio in it). Type 3's
-  area is 13,850,240 bytes from LBA 3086, type 4's 7,142,720 from 3634, type 5's 1,942,080 from 4112. The disk's
-  system area says which, and `LeoDDTest` prints it with the disk. The Kit keeps its courses and machines there,
+  5, below each one's writable area, so a disk of the Kit's is one of those (types 0-2 would put the audio in it).
+  The disk in English is type 3 (`LeoDDTest`, given the disk, prints it): its area is 13,850,240 bytes from LBA 3086
+  (type 4's would be 7,142,720 from 3634, type 5's 1,942,080 from 4112). The Kit keeps its courses and machines there,
   through mfs. That area is the save, `saves/<game id>.disk.bin` beside the SRAM's `<game id>.bin` (the Kit's cups
   are in SRAM): the .ndd's own bytes until the first write, written a second after the last write (five at most
   after the first), as SRAM is. The .ndd is never written.
