@@ -145,5 +145,21 @@ finding that explains the game's code goes here or beside that code.
   scissor again from the edges, which would cut those off; the game's next `gDPSetScissor` puts it back. Three or four
   players' views are quarters, so their HUD stays as the game places it. A hook's `before_vram` is the function's
   first instruction, or one inside it whose registers it names (`Menus_Draw`'s list is in `$s3`).
+- **The Expansion Kit's picture.** The Kit has its own copy of the cartridge's drawing code at other addresses, so each
+  patch above has a twin: `patches/ek/<name>.c` names the Kit's `ek_` symbols and includes the same source, and
+  `ek.toml` has the HUD's hooks at the Kit's addresses. A function of the patches both have needs a name of its own in
+  the twin. A symbol a twin forgets to rename still links, to the USA game's address, so check an object's undefined
+  symbols after adding one.
+- **The Kit's own screens.** The course editor and the machine creator have panels at the frame's sides and a view or a
+  backdrop behind, so scaling them as the menus are would hold them at 4:3. They are laid out instead
+  (`patches/ek/layout.c`): hooks at the start of each function that draws a panel (`ek.toml`, `src/game/ek_layout.cpp`)
+  leave a tag in the display list saying which zone it is in, the left, the right, the middle or the creator's grid of
+  parts, and once the screen is drawn its commands are walked and each tag becomes RT64's extended origins. The game
+  tests its cursor against the panels' 4:3 places, so where it does, hooks give it the place the panel is drawn at.
+  The cursor and the course's points reach the picture's sides too (`patches/ek/course_edit.c`).
+- **The Kit's depth buffer** (0x803DBC00, 320x240) overlaps the memory on both sides of it: its first 8 lines are the
+  end of the arena a transition works in, its last 8 the start of the audio heap. The Kit never draws depth there; a
+  picture opened to its edges does, and a transition's list of tiles then never ended. `patches/ek/depth_buffer.c`
+  moves it into the patches' memory.
 - **The game's own pacing**: its main thread wakes at every VI (`osViSetEvent` with a count of 1), and a race with
   one player runs at 60 frames a second on a console.
