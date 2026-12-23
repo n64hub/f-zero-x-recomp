@@ -431,8 +431,8 @@ static bool start_kit(std::string* error) {
 
 // Load Disk, until the disk is stored; then it starts the Kit.
 static void add_kit_option(recompui::GameOptionsMenu* menu) {
-    constexpr char load_title[] = "Load Disk";
-    constexpr char start_title[] = "Start Expansion Kit";
+    static constexpr char load_title[] = "Load Disk";
+    static constexpr char start_title[] = "Start Expansion Kit";
     static bool disk_stored;
     std::string ignored;
     disk_stored = expansion_kit::check_disk(expansion_kit::disk_path(), &ignored);
