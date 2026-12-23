@@ -396,6 +396,18 @@ text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4
 func = "ek_EKFileMenu_DrawYesNoOption"
 text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
 
+# The mark over the ? icon, beside a message in the middle, as the editor opens.
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawTooltipIntroHelper"
+before_vram = 0x800F4080
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ADD32(ctx->r29, 0x78), 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawTooltipIntroHelper"
+before_vram = 0x800F4088
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ADD32(ctx->r29, 0x78), 0); }"
+
 # The editor's cursor against the panels moved out.
 
 [[patches.hook]]
