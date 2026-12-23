@@ -68,6 +68,26 @@ uint32_t be32(const uint8_t* p) {
     return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3];
 }
 
+// The file system's management area (mfs.h's MfsRamArea) and its backup: the writable area's first three LBAs and
+// the next three. Its words exclusive-or to 0, by the checksum in its ID (mfs_ram.c's Mfs_CheckChecksum).
+constexpr uint32_t volume_lbas = 3;
+constexpr char volume_id[] = "64dd-Multi";
+constexpr uint32_t volume_checksum = 0x2C;
+
+// Sets the checksum right in a management area, if one is at p.
+void repair_checksum(uint8_t* p, size_t size) {
+    if (std::memcmp(p, volume_id, sizeof(volume_id) - 1) != 0) {
+        return;
+    }
+    uint8_t sum[4] = {};
+    for (size_t i = 0; i < size; i++) {
+        sum[i % 4] ^= p[i];
+    }
+    for (size_t i = 0; i < 4; i++) {
+        p[volume_checksum + i] ^= sum[i];
+    }
+}
+
 } // namespace
 
 uint32_t block_size(uint32_t type, uint32_t lba) {
@@ -174,6 +194,10 @@ std::unique_ptr<Disk> Disk::open(const std::filesystem::path& ndd, Options optio
         if (!disk->file_.good()) {
             return fail("the disk image can't be read");
         }
+        uint32_t volume = lba_offset(disk->type_, start + volume_lbas) - lba_offset(disk->type_, start);
+        uint32_t both = lba_offset(disk->type_, start + 2 * volume_lbas) - lba_offset(disk->type_, start);
+        repair_checksum(disk->ram_.data(), volume);
+        repair_checksum(disk->ram_.data() + volume, both - volume);
     }
     const std::filesystem::path& save = disk->options_.save_path;
     if (!save.empty() && std::filesystem::exists(save, ec)) {

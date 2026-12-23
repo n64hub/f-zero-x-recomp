@@ -18,7 +18,7 @@ finding that explains the game's code goes here or beside that code.
 - **No 64DD.** The game asks at boot whether one is attached (`LeoDD_CheckPresence`); `patches/leo.c` answers no, as
   a console without one does. `us.toml` stubs the 64DD's boot of a disk game, and `src/game/libultra.cpp` has the
   64DD's and the other libultra functions N64Recomp leaves out that the game's code links in.
-- **The Expansion Kit's code** (the 64DD disk's, not played yet) is recompiled in the same N64Recomp run as the USA
+- **The Expansion Kit's code** (the 64DD disk's) is recompiled in the same N64Recomp run as the USA
   game's, into the same `RecompiledFuncs`, when its disk is in `roms/` (`tools/recompile.sh`, `tools/stage_kit.py`).
   The disk is the one in English (ID "EFZE"), and it runs with the USA cartridge. The run reads one image, the USA ROM
   with the Kit's flat image (the decomp's `tools/extract_baserom.py`: the disk's code and data blocks one after the
@@ -40,12 +40,28 @@ finding that explains the game's code goes here or beside that code.
   text too.
 - **The Kit's reads of the ROM.** Its own copies of the three functions above read the cartridge's boot code words
   through KSEG1 as the USA game does (`ek_Racer_InitMachineStats`, `ek_func_i6_8011DBD0`,
-  `ek_Machine_DrawBlueFalconLod1`), and need the same patches. The drive's ROM (its fonts and the like) is read by
-  DMA, through the handle `osDriveRomInit` returns (`src/sys/sys_main.c`, `src/leo/leo_fault_dd.c`, the
-  `expansion_kit` overlay, the audio's disk loader), and the disk's and the cartridge's data through the Kit's own
-  DMA thread (`src/sys/disk/75000.c`, `osEPiStartDma`), not through KSEG1. `osDriveRomInit` itself is recompiled
-  (`ek_osDriveRomInit`) and sets the PI's registers, so the Kit's `Main_ThreadEntry` and `AudioLoad_Init`, which call
-  it, need it replaced before the Kit can start.
+  `ek_Machine_DrawBlueFalconLod1`), and `patches/ek/rom_reads.c` has the same patches for them. The drive's ROM (its
+  font, all the Kit reads of it) is read by DMA through the handle `osDriveRomInit` returns, and the disk's and the
+  cartridge's data through the Kit's own DMA thread (`src/sys/disk/75000.c`, `osEPiStartDma`), not through KSEG1.
+  The runtime has no drive ROM, and a DMA from an address below the cartridge's never answers, so `ek.toml` hooks each
+  read of the font to `src/game/drive_font.cpp`, which draws the character asked for from strokes of the project's
+  own, and `ek_osDriveRomInit`, which would set the PI's registers, to the runtime's.
+- **The Expansion Kit's start.** On a console the cartridge finds the disk and starts it (`ovl_i11`): it leaves the
+  disk two words about itself in `osAppNMIBuffer` (where its table of data positions is, `cartridge_offsets`), reads
+  the disk's main block to 0x806F2800 and jumps there, and none of its own code runs again. Here the Kit is a game of
+  its own to the runtime, with the USA cartridge's ROM (`src/game/expansion_kit.cpp`), and `start()` does the same from
+  where the runtime's boot leaves off, then takes the cartridge's code out of the runtime's function table and puts
+  the Kit's in. The USA game never sees a disk and runs as without one. The Kit's overlays come off the disk by LBA,
+  so the loaders of `src/sys/disk/disk_drive_dd.c` are hooked to tell the runtime which section is where. The
+  launcher has Load Disk under Load ROM, which checks the disk's ID and its code's hash and keeps a copy beside the
+  stored ROM, and Start Expansion Kit once it has one; `--boot-kit` starts it with no launcher, and `--disk <path>`
+  plays a disk from where it is. With an id of its own the Kit has its own SRAM save, where on a console the two games
+  share the cartridge's.
+- **The Expansion Kit's waits.** Three of the Kit's waits only read memory until another thread changes it
+  (`func_80742790` and `func_807424CC` for the audio thread's loading, `func_80767800` for room in the disk thread's
+  queue). The runtime changes threads only when one calls it, so `ek.toml` gives each a yield; without it the Kit
+  stays on a black screen. It also stops its game thread from another thread and starts it again, which the runtime
+  does as libultra with `ULTRAMODERN_LIBULTRA_THREAD_STOP`. Its other waits ask the drive, a message queue or the VI, and get by as they are.
 - **The Expansion Kit's drive.** The Kit's program (its leo library, `lib/fzerox` src/leo/lib) asks the drive
   through libleo's calls, and `ek.toml` hooks each at its start to `src/game/leo_dd.cpp`, which answers it at
   once from the disk: the drive's registers, its interrupt and libleo's manager thread aren't there. A hook, not a
@@ -53,9 +69,13 @@ finding that explains the game's code goes here or beside that code.
   the player's .ndd, read only, laid out by LBA as `leo_dd_disk.cpp` says (the decomp's `leo_tbl.c`). The game's
   LBAs are the drive's less 24, its system area: copies of the disk type at LBAs 0, 1, 8 and 9, the disk's ID
   ("EFZE") at 14. The Kit reads only from the disk whose ID is in `leoBootID` (0x800001A0), which the cartridge sets
-  before it boots the disk (`ovl_i11`), so the Kit's start sets it too (`leo_dd::set_boot_id`). Its error screen's
-  font comes from the drive's ROM, which the runtime hasn't: `LeoFault_LoadFontSet` is hooked to return, so that
-  screen's text is blank.
+  before it boots the disk (`ovl_i11`), so the Kit's start sets it too (`leo_dd::set_boot_id`).
+- **The Expansion Kit's disk messages aren't shown.** The Kit writes its messages about the disk (no disk, a wrong
+  one, a damaged file system, a read that failed: `func_8070F8A4`) into the framebuffer with the CPU, with no display
+  list. RT64 presents here as a frame is drawn (`PresentEarly`, `main.cpp`) and leaves the VI's updates alone, so the
+  screen stays as it was, black at the start, while the Kit waits for A or for good. A disk file whose writable area is
+  whole gives no such message; a black screen as the Kit starts is one of them, so ask what `mfs` returned
+  (`gMfsError`, 0x80794CD4).
 - **The disk's writable area.** The disk type sets where the disk's "RAM" LBAs start, to its end (`LEORAM_START_LBA`,
   `LEORAM_BYTE`). The Kit's blocks end with its audio, from LBA 1028, at LBA 3011, 3188 or 3359 for types 3, 4 and
   5, below each one's writable area, so a disk of the Kit's is one of those (types 0-2 would put the audio in it).
@@ -64,12 +84,15 @@ finding that explains the game's code goes here or beside that code.
   through mfs. That area is the save, `saves/<game id>.disk.bin` beside the SRAM's `<game id>.bin` (the Kit's cups
   are in SRAM): the .ndd's own bytes until the first write, written a second after the last write (five at most
   after the first), as SRAM is. The .ndd is never written.
+  The file system there (`src/leo/mfs`) has its checksum wrong on the English disk as it comes, so the Kit would open
+  with its message that the last save was cut short; `leo_dd_disk.cpp` sets it right (its header says how).
 - **Microcodes.** Graphics: F3DEX2 (fifo, and its Rej), F3DLX2.Rej, L3DEX2 and the game's own F3DFLX2.Rej, which RT64
   knows by its hash but typed Unknown, so its lists ran as RDP commands. `runtime-patches/rt64-0001` draws it as
   F3DEX2 plus its two differences, as GLideN64 has them: MOVEMEM's light 1 is an alpha light, and its texture gen
   sets no texture coordinates but each vertex's alpha, from the 256-byte table G_DMA_IO points at, by the normal's
   angle to that light. The machines' paint and shading come from that alpha: without it they draw flat. Audio:
-  aspMain, recompiled by RSPRecomp from `aspMain.us.toml` (its header says how its layout was found). librecomp's
+  aspMain, recompiled by RSPRecomp from `aspMain.us.toml` (its header says how its layout was found); the Expansion
+  Kit has a later one of its own (`aspMain.ek.toml`), which `get_rsp_microcode` knows by its address. librecomp's
   vector unit uses SSE4.1, so `RecompiledFuncs` builds with `-march=nehalem` on x86-64.
 - **Jump tables.** N64Recomp finds all of the game's itself, so `us.toml` lists none by hand.
 - **Saves.** SRAM, 32 KB. `main.cpp` declares `SaveType::Sram`; the runtime keeps it in `saves/fzerox.n64.us.1.0.bin`
@@ -77,6 +100,8 @@ finding that explains the game's code goes here or beside that code.
   build's save check (N64Recomp-browser's `tools/frame_dump.mjs --saves`) plays `tools/save_plan.txt`, which sets
   Sound Mode to Mono in the options (the options menu saves as an option changes), then `tools/load_plan.txt` after a
   restart with `saves/` behind symlinks, which reads +1 back at the title and saves w/o.
+  The Expansion Kit's (`--args "--boot-kit --disk <path>"`) draws and saves a course with `tools/ek_save_plan.txt` and
+  loads it with `tools/ek_load_plan.txt`.
 - **Input.** RecompFrontend's default bindings, nothing of the game's own. Keyboard: WASD the stick, Space A, Left
   Shift B, Q Z, R R, E L, Enter Start, the arrows the C buttons. A test that posts `WM_KEYDOWN`/`WM_KEYUP` to the
   window can't hold Left Shift (SDL2 on Windows releases it at every pump when `GetKeyState` says it is up), so it

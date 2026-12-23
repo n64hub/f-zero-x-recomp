@@ -1,0 +1,21 @@
+# RSPRecomp's configuration for the 64DD Expansion Kit's audio microcode, a later aspMain than the USA game's
+# (aspMain.us.toml, which says how the two are laid out). tools/recompile.sh runs it when the Kit's disk is in roms/, and
+# src/main/main.cpp's get_rsp_microcode picks it by its address, 0x80768E60.
+#
+# - The text is aspMainTextStart in the decomp (its yamls/jp/ek/main.yaml, at 0x76660 in the disk's flat image), 0xF90
+#   bytes, which the English disk has at the same place.
+# - The command handlers are the data's halfwords from offset 0x10 (aspMainDataStart, 0xA2690) up to 0x40, 24 commands.
+
+rom_file_path = "build/ek/fzerox-expansion.us.z64dd"
+text_offset = 0x76660
+text_size = 0xF90
+text_address = 0x04001000
+
+output_file_path = "RecompiledFuncs/aspMain_ek_rsp.cpp"
+output_function_name = "aspMain_ek_run"
+
+extra_indirect_branch_targets = [
+    0x1F4C, 0x1230, 0x114C, 0x1F18, 0x1E2C, 0x14F4, 0x1E9C, 0x1CB0,
+    0x117C, 0x17CC, 0x11E8, 0x1AA4, 0x1B34, 0x1190, 0x1C5C, 0x1220,
+    0x1784, 0x1830, 0x1A20, 0x1884, 0x1A84, 0x1A94, 0x1A48, 0x1BA0,
+]

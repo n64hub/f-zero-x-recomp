@@ -102,6 +102,9 @@ fzx_apply_patches()
 set(RT64_INTERPOLATE_CAMERA_EYE ON CACHE BOOL "" FORCE)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
+# The Expansion Kit stops its game thread from another and starts it again (func_80704068, func_807040C8), which the
+# runtime does as libultra only with this; otherwise the start queues a running thread a second time.
+set(ULTRAMODERN_LIBULTRA_THREAD_STOP ON CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS OFF)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime)
 
@@ -114,7 +117,7 @@ endif()
 target_include_directories(rt64 PRIVATE ${CMAKE_BINARY_DIR}/rt64/src)
 
 # RecompiledFuncs: the game's code, from N64Recomp us.toml, and its audio microcode, from RSPRecomp aspMain.us.toml
-# (tools/recompile.sh)
+# (tools/recompile.sh); with the Expansion Kit, the Kit's of both too
 add_library(RecompiledFuncs STATIC)
 
 target_compile_options(RecompiledFuncs PRIVATE
@@ -152,12 +155,28 @@ else()
     set(FZEROX_EXPANSION_KIT_DEFAULT OFF)
 endif()
 option(FZEROX_EXPANSION_KIT "Build the 64DD Expansion Kit's recompiled code with the game" ${FZEROX_EXPANSION_KIT_DEFAULT})
-if (FZEROX_EXPANSION_KIT)
+set(FZEROX_KIT_ENTRY)
+if (EXISTS ${CMAKE_SOURCE_DIR}/RecompiledFuncs/funcs.h)
     file(STRINGS ${CMAKE_SOURCE_DIR}/RecompiledFuncs/funcs.h FZEROX_KIT_ENTRY REGEX "ek_entrypoint" LIMIT_COUNT 1)
+endif()
+if (FZEROX_EXPANSION_KIT)
     if (NOT FZEROX_KIT_ENTRY)
         message(FATAL_ERROR "FZEROX_EXPANSION_KIT is on but RecompiledFuncs/ has no Expansion Kit: run tools/recompile.sh "
             "with roms/fzerox-expansion.us.ndd there")
     endif()
+    # The patches' config with the Kit's symbols, which tools/stage_kit.py wrote for the same run.
+    set(FZX_PATCHES_CONFIG ${CMAKE_SOURCE_DIR}/build/ek/patches.toml)
+    set(FZX_PATCHES_KIT 1)
+    if (NOT EXISTS ${FZX_PATCHES_CONFIG})
+        message(FATAL_ERROR "FZEROX_EXPANSION_KIT is on but build/ek/patches.toml isn't there: run tools/recompile.sh")
+    endif()
+else()
+    if (FZEROX_KIT_ENTRY)
+        message(FATAL_ERROR "FZEROX_EXPANSION_KIT is off but RecompiledFuncs/ holds the Expansion Kit, whose code calls "
+            "natives this build leaves out: run tools/recompile.sh without roms/fzerox-expansion.us.ndd")
+    endif()
+    set(FZX_PATCHES_CONFIG ${CMAKE_SOURCE_DIR}/patches.toml)
+    set(FZX_PATCHES_KIT 0)
 endif()
 
 # PatchesLib: the patches (patches/), compiled for MIPS by patches/Makefile and recompiled by N64Recomp patches.toml
@@ -191,7 +210,7 @@ if (FZX_PATCHES)
 
     # make is incremental, so this runs every build and relinks only when a patch source changed.
     add_custom_target(PatchesBin
-        COMMAND ${CMAKE_COMMAND} -E env CC=${PATCHES_C_COMPILER} LD=${PATCHES_LD} make
+        COMMAND ${CMAKE_COMMAND} -E env CC=${PATCHES_C_COMPILER} LD=${PATCHES_LD} make KIT=${FZX_PATCHES_KIT}
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/patches
         BYPRODUCTS ${CMAKE_SOURCE_DIR}/patches/patches.elf
     )
@@ -213,9 +232,9 @@ if (FZX_PATCHES)
             ${CMAKE_SOURCE_DIR}/RecompiledPatches/recomp_overlays.inl
             ${CMAKE_SOURCE_DIR}/RecompiledPatches/funcs.h
         COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/RecompiledPatches
-        COMMAND ${FZX_N64RECOMP} patches.toml
+        COMMAND ${FZX_N64RECOMP} ${FZX_PATCHES_CONFIG}
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        DEPENDS ${CMAKE_SOURCE_DIR}/patches/patches.elf ${CMAKE_SOURCE_DIR}/patches.toml
+        DEPENDS ${CMAKE_SOURCE_DIR}/patches/patches.elf ${FZX_PATCHES_CONFIG}
     )
 
     add_custom_command(OUTPUT ${CMAKE_SOURCE_DIR}/RecompiledPatches/patches_bin.c ${CMAKE_SOURCE_DIR}/RecompiledPatches/patches_bin.h
@@ -248,6 +267,10 @@ endif()
 
 if (FZEROX_EXPANSION_KIT)
     target_compile_definitions(FZeroXRecompiled PRIVATE FZEROX_EXPANSION_KIT)
+    target_sources(FZeroXRecompiled PRIVATE
+        ${CMAKE_SOURCE_DIR}/src/game/expansion_kit.cpp
+        ${CMAKE_SOURCE_DIR}/src/game/drive_font.cpp
+    )
 endif()
 
 target_include_directories(FZeroXRecompiled PRIVATE

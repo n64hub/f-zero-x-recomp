@@ -8,7 +8,7 @@
 # With the 64DD Expansion Kit's disk in roms/ too (README, Building), the Kit's code is recompiled in the same run,
 # into the same RecompiledFuncs/: tools/stage_kit.py stages in build/ek/ the image it reads (the USA ROM with the Kit's
 # code at 0x10000000), the two games' symbols and the config (us.toml with ek.toml's additions). Without it the run
-# is us.toml's alone.
+# is us.toml's alone. The Kit's audio microcode is its own too (aspMain.ek.toml).
 #
 # Usage: tools/recompile.sh [cmake arguments, e.g. -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl]
 set -euo pipefail
@@ -26,6 +26,9 @@ mv RecompiledFuncs "$old/"
 mkdir RecompiledFuncs
 build/n64recomp/N64Recomp "$config" > recomp.log 2>&1 || { tail -20 recomp.log; exit 1; }
 build/n64recomp/RSPRecomp aspMain.us.toml >> recomp.log 2>&1 || { tail -20 recomp.log; exit 1; }
+if [[ $config != us.toml ]]; then
+    build/n64recomp/RSPRecomp aspMain.ek.toml >> recomp.log 2>&1 || { tail -20 recomp.log; exit 1; }
+fi
 for f in RecompiledFuncs/*; do
     prev="$old/$f"
     if cmp -s "$f" "$prev"; then touch -r "$prev" "$f"; fi

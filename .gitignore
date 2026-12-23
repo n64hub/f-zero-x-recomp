@@ -18,8 +18,8 @@
 /build/
 /build-*/
 /out/
-/patches/*.o
-/patches/*.d
+/patches/**/*.o
+/patches/**/*.d
 /patches/patches.map
 *.nrm
 .vs/
