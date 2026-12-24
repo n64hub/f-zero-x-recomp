@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Builds the desktop program's release, for Windows and for Linux, and publishes both as one GitHub release. CI has no
 # ROM (none is ever uploaded), so it can't recompile the game; a release is built where the ROM is, from
-# roms/fzerox.us.z64, and holds nothing from it: the player picks theirs with Load ROM, as on the page.
+# roms/fzerox.us.z64, and holds nothing from it: the player picks theirs with Load ROM, as on the page. The Expansion
+# Kit's disk has to be there too, at roms/fzerox-expansion.us.ndd: tools/recompile.sh leaves the Kit out without it and
+# says nothing, so both builds stop here instead (roms, below), and a build that comes from elsewhere has to have it.
 #
 #     tools/release.sh windows   # Git Bash on Windows, with the README's toolchain: out/<name>-windows-x64.zip
 #     tools/release.sh linux     # Linux with Docker: out/<name>-linux-x64.tar.gz
@@ -81,8 +83,15 @@ unpatch() {
     fi
 }
 
+roms() {
+    local f
+    for f in roms/fzerox.us.z64 roms/fzerox-expansion.us.ndd; do
+        [ -f "$f" ] || { echo "no $f (README, Building)" >&2; exit 1; }
+    done
+}
+
 setup() {
-    [ -f roms/fzerox.us.z64 ] || { echo "no roms/fzerox.us.z64 (README, Building)" >&2; exit 1; }
+    roms
     unpatch
     git submodule sync -q --recursive
     git submodule update --init --recursive
@@ -95,6 +104,9 @@ windows)
         build=$WINDOWS_BUILD
         [ -f "$build/FZeroXRecompiled.exe" ] && [ -f "$build/FZeroXRecompiled.pdb" ] ||
             { echo "no $build/FZeroXRecompiled.exe and .pdb" >&2; exit 1; }
+        # The launcher's option, which only a build with the Kit has.
+        grep -a -q -F "Start Expansion Kit" "$build/FZeroXRecompiled.exe" ||
+            { echo "$build/FZeroXRecompiled.exe was built without the Expansion Kit" >&2; exit 1; }
     else
         [ -n "${MIPS_CC:-}" ] && [ -n "${MIPS_LD:-}" ] || { echo "set MIPS_CC and MIPS_LD (README, Building)" >&2; exit 1; }
         setup
@@ -140,6 +152,7 @@ linux)
         cp -r assets \$stage/
         tar -C out -czf \$stage.tar.gz $name-linux-x64"
     if [ -f /.dockerenv ] && ! command -v docker > /dev/null; then
+        roms
         clean
         bash -c "$linux_build"
     else
