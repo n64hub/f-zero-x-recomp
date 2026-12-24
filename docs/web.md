@@ -70,7 +70,7 @@ editor's menus where a window of 16:9 or wider has them, so play them in one.
 
 ## The shader list
 
-`src/rt64_shaders.txt` holds 195 shaders. The cartridge's are 93: 49 for the boot (the launcher, the title, the main menu
+`src/rt64_shaders.txt` holds 205 shaders. The cartridge's are 93: 49 for the boot (the launcher, the title, the main menu
 and the other menus), then a section a course, the 24 of the Jack, Queen, King and Joker cups, 28-40 a section, most of
 them in every section.
 It was recorded in headless Chrome at 1256x645 by `tools/record_shaders.sh`, a page load a section, about 30 minutes in
@@ -80,12 +80,14 @@ boot's were added by hand from plays: two a menu's fade drew, one the attract de
 race of four players misses, four a GP race's end misses, and one a race at Mute City drew in Chrome.
 
 The Expansion Kit's sections come after those: its menus, the course editor, the machine creator, a race on a drawn
-course, and a section a course the twelve of the two DD cups, 22-62 a section. `tools/record_shaders.sh --kit` records
+course, and a section a course the twelve of the two DD cups, 22-71 a section. `tools/record_shaders.sh --kit` records
 them into the list as it is, about 35 minutes. None of them is a boot section, so the cartridge's game never waits for
 them; a page built without the Kit has them in its list too, and Chrome builds them behind its launcher with the rest.
 The menus and the editor draw a shader or two more in one run than in another: record `expansion-kit`, `course-editor`
 and `edit-cup` twice (`--only`, which adds to a section what it lacks). The machine creator draws nearly all of its
 shaders with another alpha dither, so they are variants of its own; the menus and a race after it draw the usual ones.
+Across a picture wider than 4:3 its background's tiles are stretched rectangles, which take other shaders than the 4:3
+ones: its section holds both, so leave the ones a wide recording doesn't draw.
 
 ## How it plays
 
@@ -100,4 +102,5 @@ The Kit's plan, at the same size on a display of 120 Hz, holds the game's 60 fra
 course it drew, in both browsers, with no shader missed and no WebGPU error or exception. Chrome presents 119.8 times a
 second, its longest frame gap 117 ms, and waits for no shader: the whole list is built 7-8 s after the page starts to
 build it, before a player has given the two files. Firefox waits 5.2 s for the boot's, 2.3 s for the course editor's and
-1.1 s for the race's.
+1.1 s for the race's. Uncapped at 3840x2160 on a desktop GPU, a DD cup's race presents 343.3 times a second and one at
+Mute City 347.3, both held by the uncapped rate (360).
