@@ -34,8 +34,9 @@
  "setup": [
   [
    "rom",
-   627,
-   364
+   "Enter",
+   "Enter",
+   13
   ],
   [
    "wait",
@@ -44,9 +45,11 @@
  ],
  "start": [
   [
-   "click",
-   627,
-   364
+   "hold",
+   "Enter",
+   "Enter",
+   13,
+   150
   ],
   [
    "wait",

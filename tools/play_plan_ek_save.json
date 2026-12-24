@@ -1,0 +1,619 @@
+{
+ "header": [
+  "The Expansion Kit's plan for N64Recomp-browser's tools/play_page.mjs that checks the page keeps what the Kit saves",
+  "on its disk: a course of nine points is drawn and saved as tools/play_plan_ek.json does, the page is reloaded, and",
+  "the Kit is started again without giving the ROM or the disk. The editor then loads the course from the disk's File",
+  "menu, and the run fails unless it has its nine points (0x807B6520) again.",
+  "The editor's menus and right panels are at the sides of a picture wider than 4:3 (src/game/ek_layout.cpp), so the",
+  "plan's presses are for a window of 16:9 or wider: in a 4:3 one the left's are 53 more, the right's 53 less."
+ ],
+ "page": "FZeroXRecompiled.html",
+ "load": [
+  [
+   "until",
+   "RT64: all [0-9]+ prebuilt shaders built|once the game draws",
+   45000
+  ],
+  [
+   "wait",
+   5000
+  ]
+ ],
+ "setup": [
+  [
+   "rom",
+   "Enter",
+   "Enter",
+   13
+  ],
+  [
+   "wait",
+   3000
+  ],
+  [
+   "file",
+   627,
+   364
+  ],
+  [
+   "wait",
+   3000
+  ]
+ ],
+ "start": [
+  [
+   "click",
+   627,
+   364
+  ],
+  [
+   "wait",
+   15000
+  ],
+  [
+   "shot",
+   "title.png"
+  ],
+  [
+   "pressUntil",
+   "Enter",
+   "Enter",
+   13,
+   150,
+   1500,
+   "(n64r(0x8079A4B4) & 0x1F) == 7",
+   90000
+  ],
+  [
+   "need",
+   "(n64r(0x8079A4B4) & 0x1F) == 7"
+  ],
+  [
+   "wait",
+   2000
+  ],
+  [
+   "shot",
+   "main_menu.png"
+  ]
+ ],
+ "play": [
+  [
+   "pressUntil",
+   "KeyS",
+   "s",
+   83,
+   120,
+   2000,
+   "n64r(0x8076CC50) == 4",
+   15000
+  ],
+  [
+   "wait",
+   500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   150,
+   5000,
+   "(n64r(0x8079A4B4) & 0x1F) == 13",
+   40000
+  ],
+  [
+   "wait",
+   6000
+  ],
+  [
+   "need",
+   "(n64r(0x8079A4B4) & 0x1F) == 13"
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 110); n64w(0x800F6828, 165); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 1",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 75); n64w(0x800F6828, 130); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 2",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 80); n64w(0x800F6828, 90); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 3",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 120); n64w(0x800F6828, 75); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 4",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 165); n64w(0x800F6828, 85); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 5",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 205); n64w(0x800F6828, 75); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 6",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 225); n64w(0x800F6828, 110); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 7",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 200); n64w(0x800F6828, 140); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 8",
+   15000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 160); n64w(0x800F6828, 145); true"
+  ],
+  [
+   "wait",
+   400
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x807B6520) == 9",
+   15000
+  ],
+  [
+   "need",
+   "n64r(0x807B6520) == 9"
+  ],
+  [
+   "wait",
+   1000
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 139); n64w(0x800F6828, 28); true"
+  ],
+  [
+   "wait",
+   500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x800305F8) == 1",
+   15000
+  ],
+  [
+   "wait",
+   1000
+  ],
+  [
+   "hold",
+   "KeyS",
+   "s",
+   83,
+   120
+  ],
+  [
+   "wait",
+   1000
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   5000,
+   "(n64r(0x800D6CA8) & 0xFF) == 3",
+   25000
+  ],
+  [
+   "need",
+   "n64r(0x80030610) == 1"
+  ],
+  [
+   "wait",
+   1500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   5000,
+   "(n64r(0x800D6CA8) & 0xFF) == 2",
+   25000
+  ],
+  [
+   "wait",
+   1500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   100,
+   2000,
+   "n64r(0x80032AC0) == 1",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "KeyD",
+   "d",
+   68,
+   100,
+   2000,
+   "n64r(0x8003A5BC) == 1",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   100,
+   2000,
+   "n64r(0x80032AC0) == 2",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "KeyD",
+   "d",
+   68,
+   100,
+   2000,
+   "n64r(0x8003A5BC) == 2",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   100,
+   2000,
+   "n64r(0x80032AC0) == 3",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "Enter",
+   "Enter",
+   13,
+   120,
+   2000,
+   "n64r(0x8003A5C0) == 4",
+   15000
+  ],
+  [
+   "wait",
+   300
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   5000,
+   "(n64r(0x800D6CA8) & 0xFF) == 0",
+   25000
+  ],
+  [
+   "wait",
+   8000
+  ],
+  [
+   "need",
+   "(n64r(0x800D6CA8) & 0xFF) == 0"
+  ],
+  [
+   "wait",
+   6000
+  ],
+  [
+   "need",
+   "(() => { const d = '/home/web_user/.config/FZeroXRecompiled/saves'; const f = FS.readdir(d).filter((f) => f.endsWith('.disk.bin')); console.log('the disk before the reload: ' + f.map((x) => x + ' ' + FS.stat(d + '/' + x).size).join(', ')); return f.length === 1; })()"
+  ],
+  [
+   "eval",
+   "setTimeout(() => location.reload(), 100)"
+  ],
+  [
+   "until",
+   "RT64: all [0-9]+ prebuilt shaders built|once the game draws",
+   45000
+  ],
+  [
+   "wait",
+   5000
+  ],
+  [
+   "need",
+   "(() => { const d = '/home/web_user/.config/FZeroXRecompiled/saves'; const f = FS.readdir(d).filter((f) => f.endsWith('.disk.bin')); console.log('the disk after the reload: ' + f.map((x) => x + ' ' + FS.stat(d + '/' + x).size).join(', ')); return f.length === 1; })()"
+  ],
+  [
+   "shot",
+   "launcher_after.png"
+  ],
+  [
+   "click",
+   627,
+   364
+  ],
+  [
+   "wait",
+   15000
+  ],
+  [
+   "pressUntil",
+   "Enter",
+   "Enter",
+   13,
+   150,
+   1500,
+   "(n64r(0x8079A4B4) & 0x1F) == 7",
+   90000
+  ],
+  [
+   "need",
+   "(n64r(0x8079A4B4) & 0x1F) == 7"
+  ],
+  [
+   "wait",
+   2000
+  ],
+  [
+   "pressUntil",
+   "KeyS",
+   "s",
+   83,
+   120,
+   2000,
+   "n64r(0x8076CC50) == 4",
+   15000
+  ],
+  [
+   "wait",
+   500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   150,
+   5000,
+   "(n64r(0x8079A4B4) & 0x1F) == 13",
+   40000
+  ],
+  [
+   "wait",
+   6000
+  ],
+  [
+   "need",
+   "(n64r(0x8079A4B4) & 0x1F) == 13"
+  ],
+  [
+   "need",
+   "n64r(0x807B6520) == 0"
+  ],
+  [
+   "need",
+   "n64w(0x800F6824, 139); n64w(0x800F6828, 28); true"
+  ],
+  [
+   "wait",
+   500
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   2000,
+   "n64r(0x800305F8) == 1",
+   15000
+  ],
+  [
+   "wait",
+   1000
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   5000,
+   "(n64r(0x800D6CA8) & 0xFF) == 3",
+   25000
+  ],
+  [
+   "wait",
+   2500
+  ],
+  [
+   "pressUntil",
+   "KeyS",
+   "s",
+   83,
+   120,
+   2000,
+   "n64r(0x80032BDC) == 1",
+   15000
+  ],
+  [
+   "wait",
+   700
+  ],
+  [
+   "need",
+   "n64r(0x807B6520) == 0"
+  ],
+  [
+   "pressUntil",
+   "Space",
+   " ",
+   32,
+   120,
+   5000,
+   "n64r(0x807B6520) == 9",
+   25000
+  ],
+  [
+   "wait",
+   3500
+  ],
+  [
+   "need",
+   "n64r(0x807B6520) == 9"
+  ],
+  [
+   "shot",
+   "loaded.png"
+  ]
+ ]
+}

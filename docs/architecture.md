@@ -62,6 +62,11 @@ finding that explains the game's code goes here or beside that code.
   queue). The runtime changes threads only when one calls it, so `ek.toml` gives each a yield; without it the Kit
   stays on a black screen. It also stops its game thread from another thread and starts it again, which the runtime
   does as libultra with `ULTRAMODERN_LIBULTRA_THREAD_STOP`. Its other waits ask the drive, a message queue or the VI, and get by as they are.
+- **The Expansion Kit's audio reads the disk two ways at once.** The audio thread reads some of what it loads a step
+  an audio frame and waits for the rest, and on the disk both go through one buffer of a block. A read it waits for,
+  between the two frames of the other kind, leaves the wrong block there, and a sound font made of it sends
+  `AudioLoad_RelocateFont` out of RDRAM. It ended a start of the Kit now and then, and a disk that answers a little late,
+  at random, brings it on at the second start. `patches/ek/audio_load.c` gives the read that waits a buffer of its own.
 - **The Expansion Kit's drive.** The Kit's program (its leo library, `lib/fzerox` src/leo/lib) asks the drive
   through libleo's calls, and `ek.toml` hooks each at its start to `src/game/leo_dd.cpp`, which answers it at
   once from the disk: the drive's registers, its interrupt and libleo's manager thread aren't there. A hook, not a
