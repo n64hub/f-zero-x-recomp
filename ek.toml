@@ -1,0 +1,539 @@
+# What N64Recomp's configuration (us.toml) gets for the 64DD Expansion Kit, recompiled beside the USA game in the same
+# run when its disk is in roms/: tools/stage_kit.py puts this file's stubs, patches and hooks into a copy of us.toml in
+# build/ek/, along with the image the run reads (the USA ROM, with the Kit's code at 0x10000000) and the two games'
+# symbols one after the other (syms/fzerox.us.syms.toml, then syms/fzerox.ek.syms.toml). Only [patches] stubs,
+# ignored, renamed, instruction, data (tools/stage_kit.py's own) and hook are read from it. The Kit's names are the
+# decomp's with `ek_` before them (tools/gen_syms.py), but for the libultra functions the runtime implements, which
+# keep theirs.
+
+[patches]
+# Functions recompiled as empty ones.
+#
+# libleo's boot of a disk game (src/leo/leo_bootstrap.s), as us.toml has the cartridge's: the Kit, a disk game itself,
+# never boots another, and these set the CPU's own registers.
+#
+# libleo's manager thread (src/leo/lib/leocmdex.c), which runs the commands the drive's calls queue and talks to the
+# drive's registers. Those calls are answered at once instead (the hooks below), so it never has a command to run.
+# __osLeoInterrupt, the drive's interrupt handler, is one N64Recomp leaves out already (its ignored functions).
+stubs = [
+    "ek___LeoBootGame2",
+    "ek___LeoBootGame3",
+    "ek_leomain",
+]
+# RSP microcode among the CPU's functions, which N64Recomp would refuse. It knows the others' names itself.
+ignored = [
+    "ek_gspF3DEX2_Rej_fifoTextStart",
+]
+
+# The leo library's calls to the drive, each hooked at its start to the function of the same name in
+# src/game/leo_dd.cpp (its header says what each does), which answers it from the disk and returns. A hook rather
+# than a stub, because mfs_handlers.c calls some of them through pointers, so they stay in the function table.
+# leo_dd.cpp's LeoClearQueue has no function in the Kit's code to hook (the decomp's libleo has none).
+
+[[patches.hook]]
+func = "ek_LeoCreateLeoManager"
+text = "{ void leo_dd_LeoCreateLeoManager(uint8_t*, recomp_context*); leo_dd_LeoCreateLeoManager(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoCJCreateLeoManager"
+text = "{ void leo_dd_LeoCJCreateLeoManager(uint8_t*, recomp_context*); leo_dd_LeoCJCreateLeoManager(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoCACreateLeoManager"
+text = "{ void leo_dd_LeoCACreateLeoManager(uint8_t*, recomp_context*); leo_dd_LeoCACreateLeoManager(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoDriveExist"
+text = "{ void leo_dd_LeoDriveExist(uint8_t*, recomp_context*); leo_dd_LeoDriveExist(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoReset"
+text = "{ void leo_dd_LeoReset(uint8_t*, recomp_context*); leo_dd_LeoReset(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoResetClear"
+text = "{ void leo_dd_LeoResetClear(uint8_t*, recomp_context*); leo_dd_LeoResetClear(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoReadWrite"
+text = "{ void leo_dd_LeoReadWrite(uint8_t*, recomp_context*); leo_dd_LeoReadWrite(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoReadDiskID"
+text = "{ void leo_dd_LeoReadDiskID(uint8_t*, recomp_context*); leo_dd_LeoReadDiskID(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoReadRTC"
+text = "{ void leo_dd_LeoReadRTC(uint8_t*, recomp_context*); leo_dd_LeoReadRTC(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoSetRTC"
+text = "{ void leo_dd_LeoSetRTC(uint8_t*, recomp_context*); leo_dd_LeoSetRTC(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoSpdlMotor"
+text = "{ void leo_dd_LeoSpdlMotor(uint8_t*, recomp_context*); leo_dd_LeoSpdlMotor(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoSeek"
+text = "{ void leo_dd_LeoSeek(uint8_t*, recomp_context*); leo_dd_LeoSeek(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoRezero"
+text = "{ void leo_dd_LeoRezero(uint8_t*, recomp_context*); leo_dd_LeoRezero(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoModeSelectAsync"
+text = "{ void leo_dd_LeoModeSelectAsync(uint8_t*, recomp_context*); leo_dd_LeoModeSelectAsync(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoTestUnitReady"
+text = "{ void leo_dd_LeoTestUnitReady(uint8_t*, recomp_context*); leo_dd_LeoTestUnitReady(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoReadCapacity"
+text = "{ void leo_dd_LeoReadCapacity(uint8_t*, recomp_context*); leo_dd_LeoReadCapacity(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoLBAToByte"
+text = "{ void leo_dd_LeoLBAToByte(uint8_t*, recomp_context*); leo_dd_LeoLBAToByte(rdram, ctx); return; }"
+
+[[patches.hook]]
+func = "ek_LeoByteToLBA"
+text = "{ void leo_dd_LeoByteToLBA(uint8_t*, recomp_context*); leo_dd_LeoByteToLBA(rdram, ctx); return; }"
+
+# What src/game/expansion_kit.cpp does for the Kit's code (its header says why).
+#
+# The loaders of the Kit's overlays from the disk: which code is about to be where, then the function itself.
+[[patches.hook]]
+func = "ek_DiskDrive_LoadOverlay"
+text = "{ void expansion_kit_load_overlay(uint8_t*, recomp_context*); expansion_kit_load_overlay(rdram, ctx); }"
+
+[[patches.hook]]
+func = "ek_DiskDrive_LoadOverlayProgressBar"
+text = "{ void expansion_kit_load_overlay(uint8_t*, recomp_context*); expansion_kit_load_overlay(rdram, ctx); }"
+
+[[patches.hook]]
+func = "ek_func_800750B0"
+text = "{ void expansion_kit_load_overlay(uint8_t*, recomp_context*); expansion_kit_load_overlay(rdram, ctx); }"
+
+# The PI's registers for the drive's ROM: the runtime's own handle instead.
+[[patches.hook]]
+func = "ek_osDriveRomInit"
+text = "{ void expansion_kit_osDriveRomInit(uint8_t*, recomp_context*); expansion_kit_osDriveRomInit(rdram, ctx); return; }"
+
+# A read of the drive's ROM, all of its font, is answered at once; any other goes on to the function.
+[[patches.hook]]
+func = "ek_func_80768B88"
+text = "{ int expansion_kit_read_drive_rom(uint8_t*, recomp_context*); if (expansion_kit_read_drive_rom(rdram, ctx)) return; }"
+
+# The waits for another thread that only read memory: each lets the other threads run.
+[[patches.hook]]
+func = "ek_func_80742790"
+text = "{ void expansion_kit_wait_audio(uint8_t*, recomp_context*); expansion_kit_wait_audio(rdram, ctx); }"
+
+[[patches.hook]]
+func = "ek_func_807424CC"
+text = "{ void expansion_kit_wait_audio(uint8_t*, recomp_context*); expansion_kit_wait_audio(rdram, ctx); }"
+
+[[patches.hook]]
+func = "ek_func_80767800"
+text = "{ void expansion_kit_wait_disk_queue(uint8_t*, recomp_context*); expansion_kit_wait_disk_queue(rdram, ctx); }"
+
+# LeoFault_CopyFontToRam's choice between that function and osEPiStartDma, by the kind of drive: always that function.
+[[patches.instruction]]
+func = "ek_LeoFault_CopyFontToRam"
+vram = 0x8070F1D8
+value = 0 # bne $t1, $at, 0x8070F1F0
+
+# The English disk's text drawing was rewritten in assembly over the Japanese code, in the same space. In six calls the
+# delay slot adds to $ra, so the function called returns somewhere else than after the call: back to the top of a
+# loop, or past what the space left over was filled with. A recompiled call always comes back to the next instruction,
+# so each is made a plain call here, with a branch after it where the code doesn't already run on to the same place.
+# tools/gen_syms.py checks none is left.
+
+# LeoFault_DrawErrorMessage's loop over a string: 0x8070F744's call returns to 0x8070F6F0. The same instructions, with two moved
+# into delay slots to make room for the branch.
+[[patches.instruction]]
+func = "ek_LeoFault_DrawErrorMessage"
+vram = 0x8070F738
+value = 0x02348823 # subu $s1, $s1, $s4
+
+[[patches.instruction]]
+func = "ek_LeoFault_DrawErrorMessage"
+vram = 0x8070F73C
+value = 0x0C1C3CF5 # jal func_8070F3D4
+
+[[patches.instruction]]
+func = "ek_LeoFault_DrawErrorMessage"
+vram = 0x8070F740
+value = 0x00403825 # move $a3, $v0
+
+[[patches.instruction]]
+func = "ek_LeoFault_DrawErrorMessage"
+vram = 0x8070F744
+value = 0x1000FFEA # b 0x8070F6F0
+
+[[patches.instruction]]
+func = "ek_LeoFault_DrawErrorMessage"
+vram = 0x8070F748
+value = 0x26310010 # addiu $s1, $s1, 0x10
+
+# func_xk1_800262F4's: 0x80026388's call returns to 0x80026328.
+[[patches.instruction]]
+func = "ek_func_xk1_800262F4"
+vram = 0x8002637C
+value = 0x02439023 # subu $s2, $s2, $v1
+
+[[patches.instruction]]
+func = "ek_func_xk1_800262F4"
+vram = 0x80026380
+value = 0x0C00983C # jal func_xk1_800260F0
+
+[[patches.instruction]]
+func = "ek_func_xk1_800262F4"
+vram = 0x80026384
+value = 0x30E7FFFF # andi $a3, $a3, 0xFFFF
+
+[[patches.instruction]]
+func = "ek_func_xk1_800262F4"
+vram = 0x80026388
+value = 0x1000FFE7 # b 0x80026328
+
+[[patches.instruction]]
+func = "ek_func_xk1_800262F4"
+vram = 0x8002638C
+value = 0x26520010 # addiu $s2, $s2, 0x10
+
+# func_800F3084's: 0x800F30D4's call returns to 0x800F3120. The call moves to the free space after the function
+# (tools/gen_syms.py sizes it to that), and a branch to 0x800F3120 follows it there.
+[[patches.instruction]]
+func = "ek_func_800F3084"
+vram = 0x800F30D4
+value = 0x10000018 # b 0x800F3138
+
+[[patches.instruction]]
+func = "ek_func_800F3084"
+vram = 0x800F30D8
+value = 0
+
+[[patches.instruction]]
+func = "ek_func_800F3084"
+vram = 0x800F3138
+value = 0x0C03BB35 # jal func_800EECD4
+
+[[patches.instruction]]
+func = "ek_func_800F3084"
+vram = 0x800F3140
+value = 0x1000FFF7 # b 0x800F3120
+
+# The other three return past data or nops in the middle of their function, and run on to the same place once the data
+# is nops.
+[[patches.data]]
+func = "ek_EKFileMenu_DrawSelectFileText"
+first = 0x8002C6F8
+last = 0x8002C700
+
+[[patches.data]]
+func = "ek_func_xk1_8002ED64"
+first = 0x8002F924
+last = 0x8002F9C4
+
+[[patches.data]]
+func = "ek_CourseEdit_DrawMain"
+first = 0x800DFF20
+last = 0x800DFF20
+
+# Widescreen's HUD, as us.toml has the USA game's (its comment says what each does; src/game/hud_align.cpp): the Kit's
+# functions, whose number of players is the Kit's own. ek_Menus_Draw's is after its HUD's loop, its display list in $s3.
+
+[[patches.hook]]
+func = "ek_Hud_DrawHud"
+text = "{ void fzx_ek_hud_scissor(uint8_t*, gpr*); fzx_ek_hud_scissor(rdram, &ctx->r4); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawLapRectangle"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawLapCounter"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawPlayerLives"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawRacePortraits"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawTimeRectangle"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_UpdatePlayerHudInfo"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawEnergyOutlineRectangle"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawEnergyBar"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawKOStars"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawDeathRaceTimer"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawDeathRaceBest"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawDeathRaceBestTime"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Minimap_DrawCourseMinimap"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawPlayerSpeed"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_Hud_UpdateRaceIntervalInfo"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawPracticeBestLap"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawReverse"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_Hud_DrawPosition"
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_Menus_Draw"
+before_vram = 0x80058860
+text = "{ void fzx_ek_hud_align(uint8_t*, gpr*, int); fzx_ek_hud_align(rdram, &ctx->r19, 0); }"
+
+# The course editor and the machine creator laid out across a wide picture (src/game/ek_layout.cpp): the zone each of
+# their panels is placed from, 0 the middle, 1 the left edge, 2 the right, 3 the creator's grid of parts.
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawIcons"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawCourseTitle"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawGeneralInfo"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawControlPointCountVenueId"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawControlPointInfo"
+text = "{ void fzx_ek_zone_control_point(uint8_t*, gpr); fzx_ek_zone_control_point(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMoveInfo"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_func_xk2_800EDF90"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMenu"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMenu"
+before_vram = 0x800E8A30
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r2, 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawBGMTooltip"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawCameraOnlyInstructions"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawFileSelectRegisterMenu"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawCursor"
+text = "{ void fzx_ek_zone_cursor(uint8_t*, gpr*); fzx_ek_zone_cursor(rdram, &ctx->r4); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawCopyToDifferentDisk"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_EKWidget_DrawWidgets"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 1); }"
+
+[[patches.hook]]
+func = "ek_EKFileMenu_DrawYesNoOption"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+# The mark over the ? icon, beside a message in the middle, as the editor opens.
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawTooltipIntroHelper"
+before_vram = 0x800F4080
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ADD32(ctx->r29, 0x78), 2); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawTooltipIntroHelper"
+before_vram = 0x800F4088
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ADD32(ctx->r29, 0x78), 0); }"
+
+# The editor's cursor against the panels moved out.
+
+[[patches.hook]]
+func = "ek_CourseEdit_CheckForExit"
+before_vram = 0x800DE9C0
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r2, -1); }"
+
+[[patches.hook]]
+func = "ek_func_xk2_800DF2EC"
+before_vram = 0x800DF314
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r14, -1); }"
+
+[[patches.hook]]
+func = "ek_func_xk2_800DC018"
+before_vram = 0x800DC04C
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r3, -1); }"
+
+[[patches.hook]]
+func = "ek_func_xk2_800DC018"
+before_vram = 0x800DC074
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r3, 1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateHighlightedIconIndex"
+before_vram = 0x800E9B18
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r3, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateHighlightedIconIndex"
+before_vram = 0x800E9B80
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r3, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateHighlightedIconIndex"
+before_vram = 0x800E9C18
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r14, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateEditMode"
+before_vram = 0x800D9208
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r2, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMenu"
+before_vram = 0x800E8A70
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r4, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMenu"
+before_vram = 0x800E8C60
+text = "{ void fzx_ek_right_x(gpr*, int); fzx_ek_right_x(&ctx->r4, -1); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateEditMode"
+before_vram = 0x800D8FF4
+text = "{ void fzx_ek_menu_x(gpr*); fzx_ek_menu_x(&ctx->r8); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_UpdateEditMode"
+before_vram = 0x800D92EC
+text = "{ void fzx_ek_menu_x(gpr*); fzx_ek_menu_x(&ctx->r24); }"
+
+[[patches.hook]]
+func = "ek_func_xk2_800DEA20"
+before_vram = 0x800DEAE4
+text = "{ void fzx_ek_menu_step_x(gpr*); fzx_ek_menu_step_x(&ctx->r10); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawMoveXYZInfo"
+before_vram = 0x800E39DC
+text = "{ void fzx_ek_box_left(uint8_t*, gpr*, gpr); fzx_ek_box_left(rdram, &ctx->r31, ADD32(ctx->r29, 0xDC)); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawCenterWidthInfo"
+before_vram = 0x800E3F00
+text = "{ void fzx_ek_box_left(uint8_t*, gpr*, gpr); fzx_ek_box_left(rdram, &ctx->r12, ADD32(ctx->r29, 0xD4)); }"
+
+[[patches.hook]]
+func = "ek_CourseEdit_DrawBankAngleInfo"
+before_vram = 0x800E43D4
+text = "{ void fzx_ek_box_left(uint8_t*, gpr*, gpr); fzx_ek_box_left(rdram, &ctx->r12, ADD32(ctx->r29, 0xD4)); }"
+
+# The machine creator's panels. DrawGeneral keeps its display list pointer on its stack.
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawColorGradientRectangle"
+text = "{ void fzx_ek_zone_gradient(uint8_t*, gpr*, gpr); fzx_ek_zone_gradient(rdram, &ctx->r4, ctx->r5); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawStatsSummary"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawColorGradientTextureBlockI8"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 2); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawMachine"
+text = "{ void fzx_ek_zone_machine(uint8_t*, gpr*); fzx_ek_zone_machine(rdram, &ctx->r4); }"
+
+[[patches.hook]]
+func = "ek_BorderedBox_Draw"
+text = "{ void fzx_ek_zone_box(uint8_t*, gpr*); fzx_ek_zone_box(rdram, &ctx->r4); }"
+
+[[patches.hook]]
+func = "ek_ExpansionKit_NameEntryDraw"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_EKFileMenu_DrawSelectFileText"
+text = "{ void fzx_ek_zone(uint8_t*, gpr*, int); fzx_ek_zone(rdram, &ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_EKFileMenu_DrawFileSelectedConfirmText"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawDeleteFileConfirmation"
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ctx->r4, 0); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawGeneral"
+before_vram = 0x80132018
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ADD32(ctx->r29, 0xE8), 0); }"
+
+[[patches.hook]]
+func = "ek_MachineCreate_DrawGeneral"
+before_vram = 0x8013264C
+text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ADD32(ctx->r29, 0xE8), 2); }"

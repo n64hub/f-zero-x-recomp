@@ -23,7 +23,12 @@ of one or two players draws to the window's edges, sky included, without the bla
 kept, the transitions between screens cover them, and a race's HUD sits at the picture's sides (Graphics: Aspect Ratio
 Expand and HUD Placement 16:9 by default, Original for the console's 4:3 and its border).
 
-The game also plays in a browser, with your ROM picked by Load ROM as on the desktop:
+The 64DD's Expansion Kit plays too, with its course editor, its machine creator and its two cups of new courses: give
+the launcher your copy of its disk with Load Disk (The Expansion Kit's disk, below), then press Start Expansion Kit. It
+has the USA game's widescreen and interpolation, with the editor's and the creator's panels at a wide picture's sides,
+and keeps the courses and machines you save.
+
+The game also plays in a browser, with your ROM picked by Load ROM as on the desktop, the Expansion Kit included:
 [n64hub.com/f-zero-x](https://n64hub.com/f-zero-x/) (`docs/web.md`).
 
 Up to four people race each other in VS Battle, each with a pad of their own or the keyboard: each pad plays a player of
@@ -36,7 +41,16 @@ game counts its controllers as it starts, as on a console, so VS Battle offers a
 ## The ROM
 
 *F-Zero X* (USA), the first release (`CFZE`), as a big-endian `.z64` of 16 MiB with SHA-1
-`5f658e88ffa9de23cba6986a8fd3d3a90d7b4340`. Other regions, revisions and the 64DD's Expansion Kit are not supported.
+`5f658e88ffa9de23cba6986a8fd3d3a90d7b4340`. Other regions and revisions are not supported.
+
+## The Expansion Kit's disk
+
+The Expansion Kit needs that ROM and an image of its 64DD disk in English (disk ID `EFZE`), as an `.ndd` of 64,931,840
+bytes. The disk in Japanese (`EFZJ`) won't do, and Load Disk says so. The game itself needs no disk.
+
+Load Disk copies the image into the program's config folder (the page keeps it in the browser) and it is never written
+to. The courses and machines you save go in a file of their own, `saves/fzerox.n64dd.us.disk.bin`, and the Kit's
+cartridge save in `saves/fzerox.n64dd.us.bin`, apart from the USA game's.
 
 ## Getting it
 
@@ -51,6 +65,9 @@ which desktop distributions have; it brings its own SDL2. Or build it as below.
 You need that ROM at `roms/fzerox.us.z64`. On Windows: LLVM's clang-cl, CMake 3.31 and Ninja, and a clang with a MIPS
 backend plus ld.lld for `patches/`. On Linux: `clang lld libsdl2-dev libgtk-3-dev libfreetype-dev`, CMake 3.31 and
 Ninja.
+
+With the Expansion Kit's disk (above) at `roms/fzerox-expansion.us.ndd` too, the build recompiles the Kit's code as
+well, which needs Python 3 and NumPy, and the launcher has Load Disk. A build without it is the USA game alone.
 
 From the repo's root in a bash shell:
 
@@ -72,10 +89,10 @@ of the same code compiles only what changed since the last build on that compute
 The symbols in `syms/` are made from the decomp's own build of the game (`tools/build_decomp.sh`, which needs the ROM
 and Docker, then `tools/gen_syms.sh`). They only change when `lib/fzerox` moves.
 
-A release is built by `tools/release.sh`: `windows` (Git Bash) and `linux` (Linux with Docker) build and pack its two
-archives into `out/` from the same commit of `main`, `boot windows` and `boot linux` boot each from a new folder, as a
-player first runs it, and `publish` publishes them as the GitHub release `v<version_string>` (`src/main/main.cpp`)
-with `releases/v<version>.md` as its notes (the script's header says more).
+A release is built by `tools/release.sh`, with both the ROM and the disk in `roms/`: `windows` (Git Bash) and `linux`
+(Linux with Docker) build and pack its two archives into `out/` from the same commit of `main`, `boot windows` and
+`boot linux` boot each from a new folder, as a player first runs it, and `publish` publishes them as the GitHub release
+`v<version_string>` (`src/main/main.cpp`) with `releases/v<version>.md` as its notes (the script's header says more).
 
 ## License
 

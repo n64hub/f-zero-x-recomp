@@ -1,0 +1,70 @@
+# The save run of the Expansion Kit's save check (N64Recomp-browser's tools/frame_dump.mjs --saves, with
+# tools/ek_load_plan.txt; docs/architecture.md, Saves), the program started with --boot-kit and --disk <the .ndd>:
+# from the title to the main menu (gGameMode, 0x8079A4B4, 7), down to COURSE EDIT (gSelectedMode, 0x8076CC50, 4) and
+# into it (gGameMode 13), nine points set (D_802CB6D0's controlPointCount, 0x807B6520) by putting the cursor
+# (gCourseEditCursorXPos and YPos, 0x800F6824 and 0x800F6828) where each goes and pressing A, then File
+# (gMenuWidgetOpen, 0x800305F8), Save (gCourseEditFileOption, 0x80030610, 1), a new file (gCourseEditContext's state,
+# 0x800D6CA8: 3 in the file menu, 2 in the name's keyboard), the name ABC (gExpansionKitNameEntryStrLength, 0x80032AC0;
+# the keyboard's cursor, 0x8003A5BC and 0x8003A5C0), Start to END, and END.
+# File is at the picture's left in a window wider than 4:3 (src/game/ek_layout.cpp), so the plans press it at 139, for the
+# check's own 1280x720 window; in a 4:3 one it is at 192.
+# A press made while the program stands still for longer than it lasts is lost, so each is made again until the game's
+# memory shows it. `saves changed` can be met by the SRAM's save alone; the disk's reaches
+# saves/fzerox.n64dd.us.disk.bin up to five seconds after its first write, so the plan stays that long after the name's
+# keyboard has closed.
+20.50 until 0x8079A4B4 0x1F 7 60 Enter 150 2
+23.50 until 0x8076CC50 0xFFFFFFFF 4 15 S 150 2
+24.50 shot menu_edit
+25.00 until 0x8079A4B4 0x1F 13 40 Space 150 5
+31.50 shot editor
+31.80 poke 0x800F6824 110
+31.85 poke 0x800F6828 165
+32.25 until 0x807B6520 0xFFFFFFFF 1 15 Space 120 2
+32.75 poke 0x800F6824 75
+32.80 poke 0x800F6828 130
+33.20 until 0x807B6520 0xFFFFFFFF 2 15 Space 120 2
+33.70 poke 0x800F6824 80
+33.75 poke 0x800F6828 90
+34.15 until 0x807B6520 0xFFFFFFFF 3 15 Space 120 2
+34.65 poke 0x800F6824 120
+34.70 poke 0x800F6828 75
+35.10 until 0x807B6520 0xFFFFFFFF 4 15 Space 120 2
+35.60 poke 0x800F6824 165
+35.65 poke 0x800F6828 85
+36.05 until 0x807B6520 0xFFFFFFFF 5 15 Space 120 2
+36.55 poke 0x800F6824 205
+36.60 poke 0x800F6828 75
+37.00 until 0x807B6520 0xFFFFFFFF 6 15 Space 120 2
+37.50 poke 0x800F6824 225
+37.55 poke 0x800F6828 110
+37.95 until 0x807B6520 0xFFFFFFFF 7 15 Space 120 2
+38.45 poke 0x800F6824 200
+38.50 poke 0x800F6828 140
+38.90 until 0x807B6520 0xFFFFFFFF 8 15 Space 120 2
+39.40 poke 0x800F6824 160
+39.45 poke 0x800F6828 145
+39.85 until 0x807B6520 0xFFFFFFFF 9 15 Space 120 2
+40.35 shot points
+40.65 poke 0x800F6824 139
+40.70 poke 0x800F6828 28
+41.20 until 0x800305F8 0xFFFFFFFF 1 15 Space 120 2
+42.20 shot file_menu
+42.70 key S 120
+43.50 shot file_save
+43.70 until 0x800D6CA8 0xFF 3 25 Space 120 5
+43.75 until 0x80030610 0xFFFFFFFF 1 2
+45.25 shot file_list
+45.75 until 0x800D6CA8 0xFF 2 25 Space 120 5
+47.25 shot name_entry
+47.75 until 0x80032AC0 0xFFFFFFFF 1 15 Space 100 2
+48.35 until 0x8003A5BC 0xFFFFFFFF 1 15 D 100 2
+48.95 until 0x80032AC0 0xFFFFFFFF 2 15 Space 100 2
+49.55 until 0x8003A5BC 0xFFFFFFFF 2 15 D 100 2
+50.15 until 0x80032AC0 0xFFFFFFFF 3 15 Space 100 2
+50.95 shot name_typed
+51.35 until 0x8003A5C0 0xFFFFFFFF 4 15 Enter 120 2
+51.95 until 0x800D6CA8 0xFF 0 25 Space 120 5
+52.95 shot saving
+53.45 saves changed 25
+58.45 shot saved
+58.95 end

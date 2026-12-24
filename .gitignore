@@ -3,6 +3,9 @@
 *.n64
 *.v64
 *.rom
+*.ndd
+*.d64
+*.z64dd
 *.bin
 *.elf
 /baserom*
@@ -15,8 +18,8 @@
 /build/
 /build-*/
 /out/
-/patches/*.o
-/patches/*.d
+/patches/**/*.o
+/patches/**/*.d
 /patches/patches.map
 *.nrm
 .vs/
