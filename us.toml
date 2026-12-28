@@ -126,3 +126,16 @@ text = "{ void fzx_hud_align(uint8_t*, gpr*, int); fzx_hud_align(rdram, &ctx->r4
 func = "Menus_Draw"
 before_vram = 0x8012D9F8
 text = "{ void fzx_hud_align(uint8_t*, gpr*, int); fzx_hud_align(rdram, &ctx->r19, 0); }"
+
+# Widescreen's racers (src/game/racer_view.cpp): the x across the view Racer_Draw tests a racer by, in $f20, made the
+# picture's, not 4:3's, before each of its two tests: the racers', then the time trial's ghosts'.
+
+[[patches.hook]]
+func = "Racer_Draw"
+before_vram = 0x80096FE8
+text = "{ void fzx_racer_view_x(uint8_t*, fpr*); fzx_racer_view_x(rdram, &ctx->f20); }"
+
+[[patches.hook]]
+func = "Racer_Draw"
+before_vram = 0x80097374
+text = "{ void fzx_racer_view_x(uint8_t*, fpr*); fzx_racer_view_x(rdram, &ctx->f20); }"

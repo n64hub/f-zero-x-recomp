@@ -40,7 +40,8 @@ void DepthClear_Whole(Gfx* list) {
             return;
         }
     }
-    for (; gfx + 1 < clear; gfx++) {
+    // Up to the clear by its command, not by its address, which clang would make a memmove, and there is none here.
+    for (; (gfx[1].words.w0 >> 24) != G_FILLRECT; gfx++) {
         *gfx = gfx[1];
     }
     // gfx[-1] is the scissor, gfx[0] its old place and gfx[1] the clear.

@@ -256,6 +256,7 @@ target_sources(FZeroXRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/leo_dd.cpp
     ${CMAKE_SOURCE_DIR}/src/game/leo_dd_disk.cpp
     ${CMAKE_SOURCE_DIR}/src/game/libultra.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/racer_view.cpp
     ${CMAKE_SOURCE_DIR}/src/game/recomp_api.cpp
 )
 if (FZX_PATCHES)
