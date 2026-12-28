@@ -70,8 +70,8 @@ editor's menus where a window of 16:9 or wider has them, so play them in one.
 
 ## The shader list
 
-`src/rt64_shaders.txt` holds 205 shaders. The cartridge's are 93: 49 for the boot (the launcher, the title, the main menu
-and the other menus), then a section a course, the 24 of the Jack, Queen, King and Joker cups, 28-40 a section, most of
+`src/rt64_shaders.txt` holds 213 shaders. The cartridge's are 96: 55 for the boot (the launcher, the title, the main menu
+and the other menus), then a section a course, the 24 of the Jack, Queen, King and Joker cups, 27-38 a section, most of
 them in every section.
 It was recorded in headless Chrome at 1256x645 by `tools/record_shaders.sh`, a page load a section, about 30 minutes in
 all; its header says what each section played and what it leaves out. Its last section, "menus", is a boot section,
