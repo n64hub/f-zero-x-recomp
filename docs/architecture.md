@@ -75,12 +75,14 @@ finding that explains the game's code goes here or beside that code.
   LBAs are the drive's less 24, its system area: copies of the disk type at LBAs 0, 1, 8 and 9, the disk's ID
   ("EFZE") at 14. The Kit reads only from the disk whose ID is in `leoBootID` (0x800001A0), which the cartridge sets
   before it boots the disk (`ovl_i11`), so the Kit's start sets it too (`leo_dd::set_boot_id`).
-- **The Expansion Kit's disk messages aren't shown.** The Kit writes its messages about the disk (no disk, a wrong
-  one, a damaged file system, a read that failed: `func_8070F8A4`) into the framebuffer with the CPU, with no display
-  list. RT64 presents here as a frame is drawn (`PresentEarly`, `main.cpp`) and leaves the VI's updates alone, so the
-  screen stays as it was, black at the start, while the Kit waits for A or for good. A disk file whose writable area is
-  whole gives no such message; a black screen as the Kit starts is one of them, so ask what `mfs` returned
-  (`gMfsError`, 0x80794CD4).
+- **The Expansion Kit's disk messages.** The Kit writes its messages about the disk (no disk, a wrong one, a damaged
+  file system, a read that failed: `func_8070F8A4`) into the framebuffer with the CPU, with no display list, and waits
+  for A or for good. RT64 presents here as a frame is drawn (`PresentEarly`, `main.cpp`) and does nothing at a VI, so
+  `runtime-patches/rt64-0002` has a VI present what the CPU has changed. No race or menu of the cartridge's does that:
+  its one such present is the black screen it starts on. What `mfs` returned is in `gMfsError` (0x80794CD4). A disk
+  file whose writable area is whole gives no message; to see one, damage both copies of the file system's header in the
+  save (its first bytes and those at 0x8F70), or in the .ndd the checksum of one of the Kit's own courses (the byte at
+  0xEC0864, and every 0x4510 on for the twelve).
 - **The disk's writable area.** The disk type sets where the disk's "RAM" LBAs start, to its end (`LEORAM_START_LBA`,
   `LEORAM_BYTE`). The Kit's blocks end with its audio, from LBA 1028, at LBA 3011, 3188 or 3359 for types 3, 4 and
   5, below each one's writable area, so a disk of the Kit's is one of those (types 0-2 would put the audio in it).

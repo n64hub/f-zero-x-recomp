@@ -4,3 +4,4 @@
 - **Menu:** a controller's stick that rests a little off its centre no longer keeps the menu scrolling.
 - **Mods:** installing a mod made for another game says so, instead of installing it.
 - **In the browser:** the Tab key no longer opens the menu over the game.
+- **The Expansion Kit's messages:** the Kit's own messages about its disk now show, on the desktop and in the browser, for a damaged save or a course that can't be read, say. Before, the screen stayed black or stood still with nothing to say why or which button the Kit was waiting for.
