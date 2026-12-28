@@ -132,9 +132,12 @@ finding that explains the game's code goes here or beside that code.
   3D in from 4:3's edges (12, 16, 308, 224 with one player, 12-307 for the halves of two), and RT64 keeps that as far in
   from the window's. So `widescreen.c`'s `Camera_Draw`, which sets every race view's scissor, opens one or two
   players' views to the picture's edges (`gEXSetScissor`) in a picture wider than 4:3. The game clears the depth
-  only inside its scissor, so beside it an old frame's depth can cut a building by the track off; a second clear over
-  the whole picture cost a quarter of the presents at 4K and set off a crash in RT64's render to RAM on the web, so
-  there is none. The Kit's one clear covers the whole picture instead (The Kit's depth buffer, below). The one-player
+  only inside its scissor, and beside it an old frame's depth cut a building by the track off along a straight line,
+  so `patches/depth_clear.c` makes that clear, the race's first list's, cover the whole picture, and buildings reach
+  its sides and top. It is the game's one clear changed, not a second one after it, which cost a quarter of the
+  presents at 4K and set off a crash in RT64's render to RAM on the web. The game
+  also leaves out a rival whose middle is past 4:3's edge, so hooks in `Racer_Draw` test it by the picture's width
+  (`src/game/racer_view.cpp`), for one or two players. The one-player
   view's viewport is the whole 320x240 (`aVpFullScreen`, in the MIO0 of `course_track_gfx`); the top half's starts 4
   lines down, so its scissor does too.
   The other screens (the title, the menus, Records, the GP's ending) draw in the game's 12, 8, 308, 232 frame, which
@@ -171,7 +174,7 @@ finding that explains the game's code goes here or beside that code.
 - **The Kit's depth buffer** (0x803DBC00, 320x240) overlaps the memory on both sides of it: its first 8 lines are the
   end of the arena a transition works in, its last 8 the start of the audio heap. The Kit never draws depth there; a
   picture opened to its edges does, and a transition's list of tiles then never ended. `patches/ek/depth_buffer.c`
-  moves it into the patches' memory, and makes the one clear in a screen's first list cover all of it: the Kit clears
-  only inside its frame, and past that what is tested against the depth was hidden by the last frames'.
+  moves it into the patches' memory, and has the one clear in a screen's first list cover all of it, as the USA game's
+  does (Widescreen, above).
 - **The game's own pacing**: its main thread wakes at every VI (`osViSetEvent` with a count of 1), and a race with
   one player runs at 60 frames a second on a console.

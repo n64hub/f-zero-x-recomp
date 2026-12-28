@@ -537,3 +537,15 @@ text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ADD32(c
 func = "ek_MachineCreate_DrawGeneral"
 before_vram = 0x8013264C
 text = "{ void fzx_ek_zone_at(uint8_t*, gpr, int); fzx_ek_zone_at(rdram, ADD32(ctx->r29, 0xE8), 2); }"
+
+# Widescreen's racers, as us.toml has the USA game's (src/game/racer_view.cpp): the racers' x, then the ghosts'.
+
+[[patches.hook]]
+func = "ek_Racer_Draw"
+before_vram = 0x807282A0
+text = "{ void fzx_ek_racer_view_x(uint8_t*, fpr*); fzx_ek_racer_view_x(rdram, &ctx->f20); }"
+
+[[patches.hook]]
+func = "ek_Racer_Draw"
+before_vram = 0x807285E8
+text = "{ void fzx_ek_racer_view_x(uint8_t*, fpr*); fzx_ek_racer_view_x(rdram, &ctx->f20); }"

@@ -42,6 +42,7 @@
 // Their camera and tiles have ids too, so the first frame has nothing to be blended from and is drawn as it is.
 
 #include "patches.h"
+#include "depth_clear.h"
 #include "fzx_camera.h"
 #include "fzx_racer.h"
 #include "rt64_extended_gbi.h"
@@ -457,7 +458,7 @@ RECOMP_PATCH void Gfx_LoadSegments(void) {
     gMasterDisp = Segment_SetTableAddresses(gMasterDisp);
 }
 
-// src/sys/sys_gfx.c's, then the frame's list tagged.
+// src/sys/sys_gfx.c's, then the frame's depth cleared whole (depth_clear.c) and its list tagged.
 RECOMP_PATCH void Gfx_FullSync(void) {
 #ifdef EXPANSION_KIT
     if (gInCourseEditor) {
@@ -471,6 +472,8 @@ RECOMP_PATCH void Gfx_FullSync(void) {
     if ((sListStart >= gGfxPool->gfxBuffer) && (sListStart < gMasterDisp)) {
 #ifdef EXPANSION_KIT
         DepthBuffer_Move(sListStart, gMasterDisp);
+#else
+        DepthClear_WholeInFrame(sListStart, gMasterDisp);
 #endif
         tag_list(sListStart, gMasterDisp);
     }
