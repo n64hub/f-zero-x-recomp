@@ -1,0 +1,6 @@
+- **Widescreen:** in a race at 16:9 or wider, a building beside the track is no longer cut off by a straight edge near the picture's sides and top, with the sky showing past it. The same goes for the replay behind the Records screens. This was the cartridge game's; the Expansion Kit already drew them whole.
+- **Rivals:** in a wide window, a rival far out to the side of a one- or two-player race is drawn as long as it is in the picture, in the game and in the Expansion Kit. Before, some were left out until they came nearer the middle.
+- **Texture Filtering:** a new row on the menu's Graphics tab draws textures with sharp pixels (Nearest) if you pick it. Original, as before, is the default.
+- **Menu:** a controller's stick that rests a little off its centre no longer keeps the menu scrolling.
+- **Mods:** installing a mod made for another game says so, instead of installing it.
+- **In the browser:** the Tab key no longer opens the menu over the game.
