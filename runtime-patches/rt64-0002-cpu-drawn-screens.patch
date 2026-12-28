@@ -1,5 +1,5 @@
 diff --git a/src/hle/rt64_framebuffer_manager.cpp b/src/hle/rt64_framebuffer_manager.cpp
-index beb887d..18cbc50 100644
+index f341a23..e644b49 100644
 --- a/src/hle/rt64_framebuffer_manager.cpp
 +++ b/src/hle/rt64_framebuffer_manager.cpp
 @@ -143,6 +143,10 @@ namespace RT64 {
@@ -13,7 +13,7 @@ index beb887d..18cbc50 100644
                  target.copyFromChanges(renderWorker, *fbChange, it->second.width, it->second.height, 0, shaderLibrary);
              }
          }
-@@ -992,7 +996,7 @@ namespace RT64 {
+@@ -1065,7 +1069,7 @@ namespace RT64 {
      }
  
      void FramebufferManager::uploadRAM(RenderWorker *renderWorker, Framebuffer **differentFbs, size_t differentFbsCount, FramebufferChangePool &fbChangePool,
@@ -22,7 +22,7 @@ index beb887d..18cbc50 100644
      {
          assert(renderWorker != nullptr);
          assert(RDRAM != nullptr);
-@@ -1017,7 +1021,7 @@ namespace RT64 {
+@@ -1090,7 +1094,7 @@ namespace RT64 {
              }
              const uint32_t DifferenceFractionNum = 1;
              const uint32_t DifferenceFractionDiv = 4;
@@ -31,7 +31,7 @@ index beb887d..18cbc50 100644
              const uint32_t differentBytes = differentPixels << fb->siz >> 1;
              fb->modifiedBytes += differentBytes;
  
-@@ -1031,6 +1035,7 @@ namespace RT64 {
+@@ -1104,6 +1108,7 @@ namespace RT64 {
                  changesOp.type = FramebufferOperation::Type::WriteChanges;
                  changesOp.writeChanges.address = fb->addressStart;
                  changesOp.writeChanges.id = fbChange.id;
@@ -40,7 +40,7 @@ index beb887d..18cbc50 100644
              }
  
 diff --git a/src/hle/rt64_framebuffer_manager.h b/src/hle/rt64_framebuffer_manager.h
-index d635662..5bd2eb2 100644
+index 2606c75..66958e7 100644
 --- a/src/hle/rt64_framebuffer_manager.h
 +++ b/src/hle/rt64_framebuffer_manager.h
 @@ -43,6 +43,9 @@ namespace RT64 {
@@ -53,7 +53,7 @@ index d635662..5bd2eb2 100644
              } writeChanges;
  
              struct {
-@@ -217,7 +220,7 @@ namespace RT64 {
+@@ -224,7 +227,7 @@ namespace RT64 {
          void storeRAM(FramebufferStorage &fbStorage, const uint8_t *RDRAM, uint32_t fbPairIndex);
          void checkRAM(const uint8_t *RDRAM, std::vector<Framebuffer *> &differentFbs, bool updateHashes);
          void uploadRAM(RenderWorker *renderWorker, Framebuffer **differentFbs, size_t differentFbsCount, FramebufferChangePool &fbChangePool, const uint8_t *RDRAM, bool canDiscard, std::vector<FramebufferOperation> &fbOps,
@@ -63,10 +63,10 @@ index d635662..5bd2eb2 100644
          void resetTracking();
          void hashTracking(const uint8_t *RDRAM);
 diff --git a/src/hle/rt64_present_queue.cpp b/src/hle/rt64_present_queue.cpp
-index e8fa300..ede2653 100644
+index dc0eb5c..44d73a4 100644
 --- a/src/hle/rt64_present_queue.cpp
 +++ b/src/hle/rt64_present_queue.cpp
-@@ -111,6 +111,24 @@ namespace RT64 {
+@@ -129,6 +129,24 @@ namespace RT64 {
          presentThread = new std::thread(&PresentQueue::threadLoop, this);
      }
  
@@ -91,7 +91,7 @@ index e8fa300..ede2653 100644
      void PresentQueue::threadPresent(const Present &present, bool &swapChainValid) {
          FramebufferManager &fbManager = ext.sharedResources->framebufferManager;
          RenderTargetManager &targetManager = ext.sharedResources->renderTargetManager;
-@@ -164,14 +182,7 @@ namespace RT64 {
+@@ -186,14 +204,7 @@ namespace RT64 {
          // likely be solved by locking the access to the managers during modification.
          
          // Perform any external write operations indicated by the event.
@@ -107,7 +107,7 @@ index e8fa300..ede2653 100644
  
          // Present the VI specified by the event.
          // Attempt to find the matching framebuffer for the VI based on the origin address.
-@@ -223,8 +234,9 @@ namespace RT64 {
+@@ -253,8 +264,9 @@ namespace RT64 {
                      // Present early (or games that behave like it) will make it so that the presented image is a color image
                      // that the workload modified. We run a basic check to see if that holds true to indicate it was presented
                      // so interpolation is possible.
@@ -118,7 +118,7 @@ index e8fa300..ede2653 100644
                          break;
                      }
                  }
-@@ -891,6 +903,8 @@ namespace RT64 {
+@@ -1356,6 +1368,8 @@ namespace RT64 {
  #           endif
  
                  if (skipPresent) {
@@ -128,19 +128,19 @@ index e8fa300..ede2653 100644
                      notifyPresentId(present);
                  }
 diff --git a/src/hle/rt64_present_queue.h b/src/hle/rt64_present_queue.h
-index c87aebd..495edec 100644
+index e09a3e9..6545796 100644
 --- a/src/hle/rt64_present_queue.h
 +++ b/src/hle/rt64_present_queue.h
-@@ -112,6 +112,7 @@ namespace RT64 {
+@@ -136,6 +136,7 @@ namespace RT64 {
          void waitForIdle();
          void waitForPresentId(uint64_t waitId);
          void setup(const External &ext);
 +        void threadPerformOperations(const Present &present);
          void threadPresent(const Present &present, bool &swapChainValid);
          void skipInterpolation();
-         void pace(bool presentDropped);
+         bool refreshTiming(uint32_t swapChainRate, Timestamp &vblank, std::chrono::nanoseconds &period);
 diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
-index 7900ee1..bed0555 100644
+index 5da818c..10b0858 100644
 --- a/src/hle/rt64_state.cpp
 +++ b/src/hle/rt64_state.cpp
 @@ -94,6 +94,7 @@ namespace RT64 {
@@ -151,7 +151,7 @@ index 7900ee1..bed0555 100644
          lastScreenFactorCounter = 0;
          lastWorkloadIndex = 0;
          addLightsOnFlush = false;
-@@ -2209,6 +2210,49 @@ namespace RT64 {
+@@ -2391,6 +2392,49 @@ namespace RT64 {
          clearExtended();
      }
      
@@ -201,7 +201,7 @@ index 7900ee1..bed0555 100644
      void State::updateScreen(const VI &newVI, bool fromEarlyPresent) {
          // A frame copied to RAM a list late (renderToRAMLate) lands at the first VI or list start after the GPU has
          // finished it, or where the next list's fullSync() begins if that comes first (checkRDRAM()).
-@@ -2257,6 +2301,7 @@ namespace RT64 {
+@@ -2439,6 +2483,7 @@ namespace RT64 {
          shownVI.shownHeight = framebufferManager.shownSize(newVI).y;
  
          bool viDifferent = false;
@@ -209,7 +209,7 @@ index 7900ee1..bed0555 100644
          if (!fromEarlyPresent) {
              // Keep last known screen VI updated.
              viDifferent = (newVI != lastScreenVI);
-@@ -2284,8 +2329,11 @@ namespace RT64 {
+@@ -2466,8 +2511,11 @@ namespace RT64 {
                  lastScreenFactorCounter++;
              }
  
@@ -223,7 +223,7 @@ index 7900ee1..bed0555 100644
                  return;
              }
          }
-@@ -2311,7 +2359,11 @@ namespace RT64 {
+@@ -2493,7 +2541,11 @@ namespace RT64 {
                              RenderWorkerExecution workerExecution(worker);
                              thread_local std::vector<uint32_t> fbDiscards;
                              const std::scoped_lock lock(ext.presentQueue->screenFbChangePoolMutex);
@@ -236,7 +236,7 @@ index 7900ee1..bed0555 100644
                              fbDiscards.clear();
  
                              const hlslpp::float2 resolutionScale(1.0f, 1.0f);
-@@ -2359,7 +2411,7 @@ namespace RT64 {
+@@ -2541,7 +2593,7 @@ namespace RT64 {
          }
          
          // We only push a new present event to the timeline when it's necessary.
@@ -246,10 +246,10 @@ index 7900ee1..bed0555 100644
              present.screenVI = shownVI;
              advancePresent(present, false);
 diff --git a/src/hle/rt64_state.h b/src/hle/rt64_state.h
-index 0eff3fd..fbd1e21 100644
+index 9f0f0b2..19a0c99 100644
 --- a/src/hle/rt64_state.h
 +++ b/src/hle/rt64_state.h
-@@ -139,6 +139,9 @@ namespace RT64 {
+@@ -144,6 +144,9 @@ namespace RT64 {
          uint32_t lastWorkloadIndex;
          VI lastScreenVI;
          uint64_t lastScreenHash;
@@ -259,7 +259,7 @@ index 0eff3fd..fbd1e21 100644
          uint32_t lastScreenFactorCounter;
          VIHistory viHistory;
  
-@@ -208,6 +211,9 @@ namespace RT64 {
+@@ -214,6 +217,9 @@ namespace RT64 {
          void listProcessBegin();
          void listProcessEnd();
          void updateScreen(const VI &newVI, bool fromEarlyPresent);
