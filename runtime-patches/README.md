@@ -14,5 +14,7 @@ rt64-0002    What the CPU writes into the framebuffer with no display list is sh
              its disk, docs/architecture.md): RT64 presents early here, as each list ends, and did nothing at a VI. A
              VI now compares the shown framebuffer's RAM with what the last list left there, as RT64's other modes do,
              and presents it only if the CPU has changed it. That present is drawn once, with no frames between, and
-             its writes are drawn even where a newer present takes its place.
+             its writes are drawn even where a newer present takes its place. Where the CPU has filled the screen (three
+             quarters of its pixels one value) the whole target is cleared and drawn again, so nothing of the last
+             picture stays, at a wide window's sides or in the finer pixels of one that was the fill's colour already.
 ```
