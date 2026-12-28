@@ -1,0 +1,175 @@
+diff --git a/src/hle/rt64_present_queue.cpp b/src/hle/rt64_present_queue.cpp
+index e8fa300..ede2653 100644
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -111,6 +111,24 @@ namespace RT64 {
+         presentThread = new std::thread(&PresentQueue::threadLoop, this);
+     }
+ 
++    // Draws what the CPU wrote into the shown framebuffer into its render target.
++    void PresentQueue::threadPerformOperations(const Present &present) {
++        if (present.fbOperations.empty()) {
++            return;
++        }
++
++        hlslpp::float2 resolutionScale;
++        {
++            std::scoped_lock<std::mutex> configurationLock(ext.sharedResources->configurationMutex);
++            resolutionScale = ext.sharedResources->resolutionScale;
++        }
++
++        const std::scoped_lock lock(screenFbChangePoolMutex);
++        RenderWorkerExecution workerExecution(ext.presentGraphicsWorker);
++        ext.sharedResources->framebufferManager.performOperations(ext.presentGraphicsWorker, &screenFbChangePool, nullptr, ext.shaderLibrary, nullptr,
++            present.fbOperations, ext.sharedResources->renderTargetManager, resolutionScale, 0, 0, nullptr);
++    }
++
+     void PresentQueue::threadPresent(const Present &present, bool &swapChainValid) {
+         FramebufferManager &fbManager = ext.sharedResources->framebufferManager;
+         RenderTargetManager &targetManager = ext.sharedResources->renderTargetManager;
+@@ -164,14 +182,7 @@ namespace RT64 {
+         // likely be solved by locking the access to the managers during modification.
+         
+         // Perform any external write operations indicated by the event.
+-        if (!present.fbOperations.empty()) {
+-            const std::scoped_lock lock(screenFbChangePoolMutex);
+-            {
+-                RenderWorkerExecution workerExecution(ext.presentGraphicsWorker);
+-                fbManager.performOperations(ext.presentGraphicsWorker, &screenFbChangePool, nullptr, ext.shaderLibrary, nullptr,
+-                    present.fbOperations, targetManager, resolutionScale, 0, 0, nullptr);
+-            }
+-        }
++        threadPerformOperations(present);
+ 
+         // Present the VI specified by the event.
+         // Attempt to find the matching framebuffer for the VI based on the origin address.
+@@ -223,8 +234,9 @@ namespace RT64 {
+                     // Present early (or games that behave like it) will make it so that the presented image is a color image
+                     // that the workload modified. We run a basic check to see if that holds true to indicate it was presented
+                     // so interpolation is possible.
++                    // What the CPU wrote is only in the framebuffer's own target, and is a picture no present has shown.
+                     if (colorFb == presentFb) {
+-                        presentFb->interpolationEnabled = true;
++                        presentFb->interpolationEnabled = present.fbOperations.empty();
+                         break;
+                     }
+                 }
+@@ -891,6 +903,8 @@ namespace RT64 {
+ #           endif
+ 
+                 if (skipPresent) {
++                    // The next present's operations hold only what the CPU has changed since this one's.
++                    threadPerformOperations(present);
+                     skipInterpolation();
+                     notifyPresentId(present);
+                 }
+diff --git a/src/hle/rt64_present_queue.h b/src/hle/rt64_present_queue.h
+index c87aebd..495edec 100644
+--- a/src/hle/rt64_present_queue.h
++++ b/src/hle/rt64_present_queue.h
+@@ -112,6 +112,7 @@ namespace RT64 {
+         void waitForIdle();
+         void waitForPresentId(uint64_t waitId);
+         void setup(const External &ext);
++        void threadPerformOperations(const Present &present);
+         void threadPresent(const Present &present, bool &swapChainValid);
+         void skipInterpolation();
+         void pace(bool presentDropped);
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+index 7900ee1..22cf5a1 100644
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -94,6 +94,7 @@ namespace RT64 {
+         pendingRAMImages.clear();
+         workloadCounter = 0;
+         lastScreenHash = 0;
++        lastUndrawnScreenHash = 0;
+         lastScreenFactorCounter = 0;
+         lastWorkloadIndex = 0;
+         addLightsOnFlush = false;
+@@ -2209,6 +2210,30 @@ namespace RT64 {
+         clearExtended();
+     }
+     
++    bool State::screenChangedByCPU(const VI &vi) {
++        if (!vi.visible()) {
++            return false;
++        }
++
++        const hlslpp::uint2 size = vi.fbSize();
++        const uint8_t siz = vi.fbSiz();
++        const Framebuffer *fb = framebufferManager.find(framebufferManager.shownAddress(vi));
++        if (fb != nullptr) {
++            // updateScreen() can only draw the CPU's changes into a framebuffer laid out as the VI reads it.
++            return (size.x == fb->width) && (siz == fb->siz) && (XXH3_64bits(&RDRAM[fb->addressStart], fb->RAMBytes) != fb->RAMHash);
++        }
++
++        if (siz < G_IM_SIZ_16b) {
++            return false;
++        }
++
++        // Not lastScreenHash, which the early presents set to what their framebuffers hold.
++        const uint64_t hash = XXH3_64bits(&RDRAM[vi.fbAddress()], size_t(size.x * size.y) << (siz - 1));
++        const bool changed = (hash != lastUndrawnScreenHash);
++        lastUndrawnScreenHash = hash;
++        return changed;
++    }
++
+     void State::updateScreen(const VI &newVI, bool fromEarlyPresent) {
+         // A frame copied to RAM a list late (renderToRAMLate) lands at the first VI or list start after the GPU has
+         // finished it, or where the next list's fullSync() begins if that comes first (checkRDRAM()).
+@@ -2257,6 +2282,7 @@ namespace RT64 {
+         shownVI.shownHeight = framebufferManager.shownSize(newVI).y;
+ 
+         bool viDifferent = false;
++        bool cpuPresent = false;
+         if (!fromEarlyPresent) {
+             // Keep last known screen VI updated.
+             viDifferent = (newVI != lastScreenVI);
+@@ -2284,8 +2310,11 @@ namespace RT64 {
+                 lastScreenFactorCounter++;
+             }
+ 
+-            // We ignore processing the updateScreen altogether in early present mode.
+-            if (presentEarly) {
++            // In early present mode a frame is presented when its display list ends, so a VI has nothing to present but
++            // what the CPU wrote into the framebuffer it shows with no display list: a message drawn while the game
++            // waits.
++            cpuPresent = presentEarly && screenChangedByCPU(newVI);
++            if (presentEarly && !cpuPresent) {
+                 return;
+             }
+         }
+@@ -2359,7 +2388,7 @@ namespace RT64 {
+         }
+         
+         // We only push a new present event to the timeline when it's necessary.
+-        if (fromEarlyPresent || viDifferent || fbChangesMade || screenChangesMade) {
++        if (fromEarlyPresent || viDifferent || fbChangesMade || screenChangesMade || cpuPresent) {
+             // Push a new renderer event to the timeline for presenting this VI.
+             present.screenVI = shownVI;
+             advancePresent(present, false);
+diff --git a/src/hle/rt64_state.h b/src/hle/rt64_state.h
+index 0eff3fd..fbd1e21 100644
+--- a/src/hle/rt64_state.h
++++ b/src/hle/rt64_state.h
+@@ -139,6 +139,9 @@ namespace RT64 {
+         uint32_t lastWorkloadIndex;
+         VI lastScreenVI;
+         uint64_t lastScreenHash;
++
++        // The hash of what the VI showed when screenChangedByCPU() last looked where no display list has drawn.
++        uint64_t lastUndrawnScreenHash;
+         uint32_t lastScreenFactorCounter;
+         VIHistory viHistory;
+ 
+@@ -208,6 +211,9 @@ namespace RT64 {
+         void listProcessBegin();
+         void listProcessEnd();
+         void updateScreen(const VI &newVI, bool fromEarlyPresent);
++
++        // Whether the CPU has changed what the VI shows since a display list drew it or since the last look.
++        bool screenChangedByCPU(const VI &vi);
+         void updateMultisampling();
+         void inspect();
+         void advanceWorkload(Workload &workload, bool paused);
