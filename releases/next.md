@@ -1,0 +1,1 @@
+- **The Expansion Kit's messages:** the Kit's own messages about its disk now show, on the desktop and in the browser: a damaged save, a course that can't be read, a wrong disk. Before, the screen stayed black or stood still while the Kit waited for you to press A.
