@@ -133,7 +133,9 @@ finding that explains the game's code goes here or beside that code.
   only inside its scissor, and beside it an old frame's depth cut a building by the track off along a straight line,
   so `patches/depth_clear.c` makes that clear, the race's first list's, cover the whole picture, and buildings reach
   its sides and top. It is the game's one clear changed, not a second one after it, which cost a quarter of the
-  presents at 4K and set off a crash in RT64's render to RAM on the web. The one-player
+  presents at 4K and set off a crash in RT64's render to RAM on the web. The game
+  also leaves out a rival whose middle is past 4:3's edge, so hooks in `Racer_Draw` test it by the picture's width
+  (`src/game/racer_view.cpp`), for one or two players. The one-player
   view's viewport is the whole 320x240 (`aVpFullScreen`, in the MIO0 of `course_track_gfx`); the top half's starts 4
   lines down, so its scissor does too.
   The other screens (the title, the menus, Records, the GP's ending) draw in the game's 12, 8, 308, 232 frame, which
